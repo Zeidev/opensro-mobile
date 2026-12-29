@@ -366,6 +366,11 @@ class GameModel(
         controller?.sendKeyTap(key)
     }
 
+    /** One synthetic touch tap in WebView pixels, used by the joystick's click-to-move. */
+    fun tapScreen(x: Float, y: Float) {
+        controller?.tapTouch(x, y)
+    }
+
     fun sendHotkey(action: BotHotkeyAction) {
         controller?.sendBotHotkey(action)
     }

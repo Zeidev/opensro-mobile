@@ -499,6 +499,10 @@ private fun ControlsPage(model: GameModel) {
             model.updateSettings(s.copy(showSideShortcuts = it))
         }
         GroupDivider()
+        SwitchRow("Joystick", "On-screen movement joystick: holding it taps the ground ahead to walk", s.showJoystick) {
+            model.updateSettings(s.copy(showJoystick = it))
+        }
+        GroupDivider()
         SliderRow("Button size", "${(s.clampedScale() * 100).toInt()}%", s.clampedScale(), 0.8f..1.5f) {
             model.updateSettings(s.copy(controlScale = it))
         }

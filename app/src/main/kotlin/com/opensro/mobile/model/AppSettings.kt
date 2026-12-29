@@ -92,6 +92,8 @@ data class AppSettings(
     val botScriptMode: BotScriptMode = BotScriptMode.NIX,
     val showQuickHotbar: Boolean = false,
     val showSideShortcuts: Boolean = false,
+    /** On-screen joystick that walks the character by tapping the ground ahead. */
+    val showJoystick: Boolean = false,
     val overlayOpacity: Float = 0.72f,
     val backSendsEscape: Boolean = true,
     /** Small status pill at the top edge while the bot runs (off: nothing is drawn over the game). */

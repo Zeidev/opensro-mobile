@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -74,6 +75,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             botScriptMode = botMode,
             showQuickHotbar = prefs.getBoolean(KEY_SHOW_HOTBAR, false),
             showSideShortcuts = prefs.getBoolean(KEY_SHOW_SHORTCUTS, false),
+            showJoystick = prefs.getBoolean(KEY_SHOW_JOYSTICK, false),
             overlayOpacity = prefs.getFloat(KEY_OVERLAY_OPACITY, 0.72f).coerceIn(0.30f, 1.0f),
             backSendsEscape = prefs.getBoolean(KEY_BACK_SENDS_ESCAPE, true),
             showStatusPill = prefs.getBoolean(KEY_STATUS_PILL, true),
@@ -103,6 +105,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             .putString(KEY_BOT_SCRIPT_MODE, settings.botScriptMode.name)
             .putBoolean(KEY_SHOW_HOTBAR, settings.showQuickHotbar)
             .putBoolean(KEY_SHOW_SHORTCUTS, settings.showSideShortcuts)
+            .putBoolean(KEY_SHOW_JOYSTICK, settings.showJoystick)
             .putFloat(KEY_OVERLAY_OPACITY, settings.clampedOpacity())
             .putBoolean(KEY_BACK_SENDS_ESCAPE, settings.backSendsEscape)
             .putBoolean(KEY_STATUS_PILL, settings.showStatusPill)
@@ -136,6 +139,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
         const val KEY_BOT_SCRIPT_MODE = "bot_script_mode"
         const val KEY_SHOW_HOTBAR = "show_quick_hotbar"
         const val KEY_SHOW_SHORTCUTS = "show_side_shortcuts"
+        const val KEY_SHOW_JOYSTICK = "show_joystick"
         const val KEY_OVERLAY_OPACITY = "overlay_opacity"
         const val KEY_BACK_SENDS_ESCAPE = "back_sends_escape"
         const val KEY_STATUS_PILL = "status_pill"
@@ -253,6 +257,22 @@ class AndroidGameWebViewActions(
             val now = SystemClock.uptimeMillis()
             val action = if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
             webView.dispatchKeyEvent(KeyEvent(now, now, action, keyCode, 0, meta))
+        }
+    }
+
+    override fun tapTouch(x: Float, y: Float) {
+        runOnWebViewThread {
+            if (!webView.hasFocus()) webView.requestFocus()
+            val downTime = SystemClock.uptimeMillis()
+            val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
+            webView.dispatchTouchEvent(down)
+            down.recycle()
+            webView.postDelayed({
+                if (destroyed) return@postDelayed
+                val up = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0)
+                webView.dispatchTouchEvent(up)
+                up.recycle()
+            }, 40L)
         }
     }
 

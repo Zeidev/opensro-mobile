@@ -53,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private const val CRASH_WINDOW_MS = 10 * 60_000L
+private const val JOYSTICK_TAP_INTERVAL_MS = 550L
 private const val MAX_AUTO_RESTARTS = 3
 private val RETRY_DELAYS_S = listOf(5, 10, 20, 40, 60)
 
@@ -77,6 +78,7 @@ fun GameScreen(
     val crashTimes = remember { mutableStateListOf<Long>() }
     var crashLoop by remember { mutableStateOf(false) }
     var gripOffsetY by remember { mutableFloatStateOf(Float.NaN) }
+    var joystick by remember { mutableStateOf(0f to 0f) }
     val snackbar = remember { SnackbarHostState() }
 
     // Publish the controller to the activity (gamepad, cookies).
@@ -262,6 +264,22 @@ fun GameScreen(
                 )
             }
 
+            if (chromeVisible && !model.panelOpen && settings.showJoystick) {
+                VirtualJoystickOverlay(
+                    opacity = settings.clampedOpacity(),
+                    onDirection = { x, y -> joystick = x to y },
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 16.dp, bottom = 12.dp)
+                        .graphicsLayer {
+                            scaleX = settings.clampedScale()
+                            scaleY = settings.clampedScale()
+                            transformOrigin = TransformOrigin(0f, 1f)
+                        },
+                )
+            }
+
             if (chromeVisible && !model.panelOpen && settings.showStatusPill) {
                 LiveStatusPill(
                     onClick = {
@@ -286,6 +304,24 @@ fun GameScreen(
                         .align(Alignment.TopStart)
                         .offset { IntOffset(0, y.roundToInt()) },
                 )
+            }
+
+            // Joystick: tap the ground ahead of the character repeatedly while held.
+            LaunchedEffect(joystick, constraints.maxWidth, constraints.maxHeight) {
+                val (jx, jy) = joystick
+                if (jx == 0f && jy == 0f) return@LaunchedEffect
+                val w = constraints.maxWidth.toFloat()
+                val h = constraints.maxHeight.toFloat()
+                val len = kotlin.math.hypot(jx.toDouble(), jy.toDouble()).toFloat().coerceAtLeast(0.001f)
+                val reach = minOf(w, h) * 0.24f
+                val marginX = w * 0.18f
+                val marginY = h * 0.18f
+                val tx = (w / 2f + jx / len * reach).coerceIn(marginX, w - marginX)
+                val ty = (h / 2f + jy / len * reach).coerceIn(marginY, h - marginY)
+                while (true) {
+                    model.tapScreen(tx, ty)
+                    delay(JOYSTICK_TAP_INTERVAL_MS)
+                }
             }
 
             AnimatedVisibility(
