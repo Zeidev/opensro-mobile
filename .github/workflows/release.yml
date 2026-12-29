@@ -97,7 +97,13 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
       - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./gradlew assembleRelease --no-daemon
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" "OpenSro-M-${VERSION}.apk"
+          ls -la OpenSro-M-*.apk
       - name: Push tag
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -114,7 +120,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.tag }}
           body_path: release-notes.md
-          files: app/build/outputs/apk/release/*.apk
+          files: OpenSro-M-${{ steps.version.outputs.version }}.apk
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
