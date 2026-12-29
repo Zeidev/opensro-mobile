@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -264,16 +265,48 @@ class AndroidGameWebViewActions(
         runOnWebViewThread {
             if (!webView.hasFocus()) webView.requestFocus()
             val downTime = SystemClock.uptimeMillis()
-            val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0)
-            webView.dispatchTouchEvent(down)
-            down.recycle()
+            dispatchTouchToWebView(downTime, downTime, MotionEvent.ACTION_DOWN, x, y)
             webView.postDelayed({
                 if (destroyed) return@postDelayed
-                val up = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0)
-                webView.dispatchTouchEvent(up)
-                up.recycle()
-            }, 40L)
+                dispatchTouchToWebView(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y)
+            }, 50L)
         }
+    }
+
+    /** WebView ignores the short MotionEvent.obtain overload; use pointer properties and a touchscreen source. */
+    private fun dispatchTouchToWebView(downTime: Long, eventTime: Long, action: Int, x: Float, y: Float) {
+        val props = arrayOf(
+            MotionEvent.PointerProperties().apply {
+                id = 0
+                toolType = MotionEvent.TOOL_TYPE_FINGER
+            },
+        )
+        val coords = arrayOf(
+            MotionEvent.PointerCoords().apply {
+                this.x = x
+                this.y = y
+                pressure = 1f
+                size = 1f
+            },
+        )
+        val ev = MotionEvent.obtain(
+            downTime,
+            eventTime,
+            action,
+            1,
+            props,
+            coords,
+            0,
+            0,
+            1f,
+            1f,
+            0,
+            0,
+            InputDevice.SOURCE_TOUCHSCREEN,
+            0,
+        )
+        webView.dispatchTouchEvent(ev)
+        ev.recycle()
     }
 
     private fun nativeName(key: SroKey): String = when {
