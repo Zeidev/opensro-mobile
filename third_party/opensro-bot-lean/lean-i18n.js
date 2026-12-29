@@ -92,6 +92,10 @@ const I18N = {
     'Stop after this many': 'Bu kadar sonra durdur', 'Allow': 'İzin ver', 'Blocked': 'Engelli',
   },
   phrases: [
+    [/^Remove point /, 'Noktayı Kaldır '], [/^Remove /, 'Kaldır '], [/^Buy /, 'Satın Al '], [/^Use /, 'Kullan '],
+    [/^Save /, 'Kaydet '], [/^Keep /, 'Tut '], [/^Gear for /, 'Şunun için ekipman: '], [/^Skins for /, 'Şunun için görünümler: '],
+    [/^Point /, 'Nokta '], [/^Custom /, 'Özel '], [/^From level /, 'Şu seviyeden itibaren: '],
+    [/^Pick always\b/, 'Her zaman al'], [/^Pick never\b/, 'Asla alma'], [/^Pick all shown\b/, 'Gösterilenlerin tümünü seç'],
     [/^Auto hunt stopped/, 'Otomatik avlanma durdu'],
     [/^Auto hunt:/, 'Otomatik avlanma:'],
     [/^Hunting spot:/, 'Av noktası:'],
@@ -103,6 +107,9 @@ const I18N = {
     [/Waiting for a living character\./, 'Canlı bir karakter bekleniyor.'],
     [/Waiting for character data\./, 'Karakter verisi bekleniyor.'],
   ],
+  addTranslations(map) {
+    Object.assign(this.tr, map || {});
+  },
   load() {
     try { this.lang = Store.get('uiLang', 'auto') || 'auto'; } catch (_) { this.lang = 'auto'; }
     return this;
