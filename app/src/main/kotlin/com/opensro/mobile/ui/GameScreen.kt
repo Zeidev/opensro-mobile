@@ -353,6 +353,8 @@ fun GameScreen(
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(bottom = 12.dp),
             )
+
+            UpdateGate()
         }
     }
 }

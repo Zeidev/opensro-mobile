@@ -39,6 +39,15 @@ cd ../.. && ./gradlew assembleRelease
 
 Release builds are signed with `keystore.properties` if present, otherwise with the debug key.
 
+## Releases and updates
+
+Pushing a `vX.Y.Z` tag (or publishing a GitHub release for it) runs `Release APK`, builds the release APK
+and attaches it to the release. The tag must match `versionName` in `app/build.gradle.kts`.
+
+On launch the app asks GitHub for the latest published release. When its version is newer than the
+installed one, the update screen shows the release notes and downloads the APK; installing it
+restarts the app into the game. This check reads the public GitHub API, so the repository must be public.
+
 ## Notes
 
 Use of bots may be against a server's rules; check before you use it. This is an unofficial project, not affiliated
