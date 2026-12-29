@@ -138,21 +138,26 @@ class KeepAliveService : Service() {
             builder.setContentTitle("OpenSRO is running")
                 .setContentText("Game kept alive in background · Tap to return")
         } else {
+            val status = if (t.running) "Botting" else "Paused"
             val title = buildString {
                 append(t.charName.ifBlank { "Character" })
                 if (t.level > 0) append(" · Lv ").append(t.level)
-                append(if (t.running) " · Botting" else " · Paused")
+                append(" · ").append(status)
             }
             val hp = if (t.hpPct >= 0) "HP ${t.hpPct}%" else null
-            val line = listOfNotNull(t.stateText.takeIf { it.isNotBlank() }, hp).joinToString(" · ")
+            val where = locationText(t)
+            val stateLine = listOfNotNull(t.stateText.takeIf { it.isNotBlank() } ?: status, hp, where).joinToString(" · ")
             val gph = t.perHour(t.sessionGold)?.let { Format.compact(it) + "/h" } ?: "—"
             val kph = t.killsPerHour()?.let { "$it/h" } ?: "—"
+            val targetLine = t.targetName.takeIf { it.isNotBlank() }?.let { "Target: $it\n" } ?: ""
             builder.setContentTitle(title)
-                .setContentText(line)
-                .setSubText(if (t.sessionMs > 0) Format.duration(t.sessionMs) else null)
+                .setContentText(stateLine)
+                .setSubText(listOfNotNull(where, t.sessionMs.takeIf { it > 0 }?.let { Format.duration(it) }).joinToString(" · "))
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
-                        "$line\n" +
+                        "Where: $where\n" +
+                            "State: ${t.stateText.ifBlank { status }}" + (hp?.let { " · $it" } ?: "") + "\n" +
+                            targetLine +
                             "Gold +${Format.compact(t.sessionGold)} ($gph) · Kills ${t.kills} ($kph)\n" +
                             "Items ${t.items} · SoX ${t.sox} · Deaths ${t.deaths} · Bag ${t.freeBag} free",
                     ),
@@ -162,6 +167,17 @@ class KeepAliveService : Service() {
         }
         builder.addAction(0, "Quit", servicePending(ACTION_STOP, 1))
         return builder.build()
+    }
+
+    private fun locationText(t: BotTelemetry): String {
+        val town = t.currentTown.trim()
+        val spot = t.spotSummary.trim().takeIf { it.isNotBlank() && !it.equals("No spot saved", ignoreCase = true) }
+        return when {
+            town.isNotBlank() && spot != null && !spot.startsWith(town, ignoreCase = true) -> "$town · $spot"
+            town.isNotBlank() -> town
+            spot != null -> spot
+            else -> "In the world"
+        }
     }
 
     private fun acquireWakeLock() {

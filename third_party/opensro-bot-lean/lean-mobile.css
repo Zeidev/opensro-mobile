@@ -45,8 +45,13 @@
 
 /* ---- one scrolling sheet: status and Start/Stop scroll away, the page tabs stay pinned on top.
    On a ~410 px tall phone a separately scrolling pane would keep only ~120 px for the settings. ---- */
-:host(.mobile:not(.min)) .panel:not(.dialog)>.body{overflow-y:auto;overflow-x:hidden;touch-action:pan-y;
-  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#796a48 transparent}
+:host(.mobile:not(.min)) .panel:not(.dialog)>.body{overflow-y:auto;overflow-x:hidden;touch-action:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#796a48 transparent;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+:host(.mobile) fieldset{max-width:100%;overflow-x:hidden}
+:host(.mobile) .field{flex-wrap:wrap}
+:host(.mobile) .field>span{min-width:0;overflow-wrap:anywhere}
+:host(.mobile) input:not([type=checkbox]),:host(.mobile) select{max-width:100%}
 :host(.mobile:not(.min)) .panel:not(.dialog)>.body::-webkit-scrollbar{width:5px}
 :host(.mobile:not(.min)) .panel:not(.dialog)>.body::-webkit-scrollbar-thumb{background:#796a48;border-radius:3px}
 :host(.mobile) .panel:not(.dialog) .pane{flex:none;min-height:0;overflow:visible;padding-top:6px}

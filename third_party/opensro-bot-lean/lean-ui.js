@@ -379,6 +379,36 @@ const UI = {
     this.draw(); this.update();
     this.restorePanel();
     if (this.uiPrefs().minimised) this.minimise(true);
+    if (this.mobile) this.enableMobileScroll();
+  },
+  // Mobile fork: the whole sheet scrolls. The game page's shadow root makes native touch scrolling unreliable in
+  // some WebViews, so a vertical drag on the sheet also moves its body directly. Buttons and inputs still tap.
+  enableMobileScroll() {
+    const body = this.body;
+    let id = null, startY = 0, startTop = 0, dragged = false, suppressUntil = 0;
+    const interactive = target => target instanceof Element && !!target.closest('input,textarea,select,button,a');
+    body.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || interactive(e.target)) return;
+      id = e.pointerId; startY = e.clientY; startTop = body.scrollTop; dragged = false;
+    }, { passive: true });
+    body.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      const dy = e.clientY - startY;
+      if (!dragged && Math.abs(dy) < 8) return;
+      dragged = true;
+      body.scrollTop = startTop - dy;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const done = e => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (dragged) suppressUntil = Date.now() + 350;
+    };
+    body.addEventListener('pointerup', done, { passive: true });
+    body.addEventListener('pointercancel', done, { passive: true });
+    body.addEventListener('click', e => {
+      if (Date.now() < suppressUntil) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
   },
   // Minimised window: a skill-slot sized icon with a status dot. The bot keeps running.
   // Global (not per character) and kept in this page's storage, like the window position.

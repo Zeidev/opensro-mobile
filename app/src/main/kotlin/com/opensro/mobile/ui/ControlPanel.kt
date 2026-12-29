@@ -499,10 +499,6 @@ private fun ControlsPage(model: GameModel) {
             model.updateSettings(s.copy(showSideShortcuts = it))
         }
         GroupDivider()
-        SwitchRow("Joystick", "On-screen movement joystick: holding it taps the ground ahead to walk", s.showJoystick) {
-            model.updateSettings(s.copy(showJoystick = it))
-        }
-        GroupDivider()
         SliderRow("Button size", "${(s.clampedScale() * 100).toInt()}%", s.clampedScale(), 0.8f..1.5f) {
             model.updateSettings(s.copy(controlScale = it))
         }
@@ -607,6 +603,10 @@ private fun DisplayPage(model: GameModel, host: PanelHost) {
     SettingsGroup("When you leave the app") {
         SwitchRow("Keep running in background", "Game and bot stay connected when you switch apps", s.keepAliveInBackground) {
             model.updateSettings(s.copy(keepAliveInBackground = it))
+        }
+        GroupDivider()
+        SwitchRow("Stop drawing in background", "Black screen and no rendering while another app is open; the bot keeps running", s.pauseRenderInBackground) {
+            model.updateSettings(s.copy(pauseRenderInBackground = it))
         }
         GroupDivider()
         SwitchRow("Picture-in-picture", "Shrink to a floating window while the bot is running", s.pictureInPicture) {

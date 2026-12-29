@@ -164,6 +164,13 @@ class GameModel(
         }
     }
 
+    /** Automatic pause when the app goes to the background: quiet, the bot may be off. */
+    fun setBackgroundRendering(paused: Boolean) {
+        controller?.evaluateJs("(function(){try{var r=window.SROLean&&window.SROLean.render;if(!r)return false;r.set(${!paused});return !!r.suspended;}catch(e){return false;}})()") { raw ->
+            renderingPaused = raw?.trim() == "true"
+        }
+    }
+
     fun newBrainToken() = updateSettings(settings.copy(llmToken = BrainServer.newToken()))
 
     /** The bot-side switches (per character): actions allowed, hands, chat, goal. */
@@ -364,20 +371,6 @@ class GameModel(
 
     fun sendKey(key: SroKey) {
         controller?.sendKeyTap(key)
-    }
-
-    /** One synthetic touch tap in WebView pixels, used by the joystick's click-to-move. */
-    fun tapScreen(x: Float, y: Float) {
-        controller?.tapTouch(x, y)
-    }
-
-    /** Taps only while the player has no touch down, so a camera drag is never turned into a pinch. */
-    fun tapScreenWhenIdle(x: Float, y: Float) {
-        val c = controller ?: return
-        c.evaluateJs(SroInputBridge.ACTIVE_TOUCH_COUNT_JS) { raw ->
-            val active = raw?.trim()?.trim('"')?.toIntOrNull() ?: 0
-            if (active == 0) c.tapTouch(x, y)
-        }
     }
 
     fun sendHotkey(action: BotHotkeyAction) {

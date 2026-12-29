@@ -89,11 +89,11 @@ data class AppSettings(
     val immersiveMode: Boolean = true,
     val keepScreenOn: Boolean = true,
     val keepAliveInBackground: Boolean = true,
+    /** Pause game drawing (black screen, world keeps running) when the app is in the background. */
+    val pauseRenderInBackground: Boolean = true,
     val botScriptMode: BotScriptMode = BotScriptMode.NIX,
     val showQuickHotbar: Boolean = false,
     val showSideShortcuts: Boolean = false,
-    /** On-screen joystick that walks the character by tapping the ground ahead. */
-    val showJoystick: Boolean = true,
     val overlayOpacity: Float = 0.72f,
     val backSendsEscape: Boolean = true,
     /** Small status pill at the top edge while the bot runs (off: nothing is drawn over the game). */

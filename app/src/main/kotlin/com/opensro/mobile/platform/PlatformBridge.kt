@@ -47,9 +47,6 @@ interface GameWebViewActions {
         if (key.nativeOnly) sendNativeKey(key, down) else evaluateJs(SroInputBridge.keyEventJs(key, down))
     }
 
-    /** Injects one trusted touch tap at WebView-local pixel coordinates (click-to-move). */
-    fun tapTouch(x: Float, y: Float)
-
     fun sendZoom(deltaY: Int) {
         evaluateJs(SroInputBridge.zoomWheelJs(deltaY))
     }

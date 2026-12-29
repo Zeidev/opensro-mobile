@@ -84,15 +84,6 @@ ids.forEach(function(id){try{t.dispatchEvent(new PointerEvent('pointercancel',{p
 open.clear();return ids.length;};
 }catch(e){}})();"""
 
-    /** Installs a page-side touch counter (once) and returns how many touch pointers are down now. */
-    const val ACTIVE_TOUCH_COUNT_JS: String = """(function(){try{
-if(!window.__osmTouchWatch){window.__osmTouchWatch=true;window.__osmTouchCount=0;
-function d(e){if(e.pointerType==='touch')window.__osmTouchCount++;}
-function u(e){if(e.pointerType==='touch')window.__osmTouchCount=Math.max(0,window.__osmTouchCount-1);}
-addEventListener('pointerdown',d,true);addEventListener('pointerup',u,true);addEventListener('pointercancel',u,true);
-addEventListener('blur',function(){window.__osmTouchCount=0;});}
-return window.__osmTouchCount||0;}catch(e){return 0;}})()"""
-
     /** Called once all fingers are lifted (Android side): cancels touches the page never saw end. */
     const val RELEASE_STALE_TOUCHES_JS: String =
         "(function(){try{return window.__osmReleaseStaleTouches?window.__osmReleaseStaleTouches():-1;}catch(e){return -1;}})()"

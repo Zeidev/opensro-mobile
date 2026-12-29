@@ -143,6 +143,24 @@ class RealGameActivity : ComponentActivity() {
         GameSession.addListener(telemetryListener)
     }
 
+    private var autoPausedRender = false
+
+    override fun onStart() {
+        super.onStart()
+        if (autoPausedRender) {
+            autoPausedRender = false
+            model.setBackgroundRendering(false)
+        }
+    }
+
+    override fun onStop() {
+        if (!inPip && model.settings.pauseRenderInBackground && controller != null) {
+            autoPausedRender = true
+            model.setBackgroundRendering(true)
+        }
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // Once per return to the app (e.g. after "Quit" in the notification), not per settings change.
