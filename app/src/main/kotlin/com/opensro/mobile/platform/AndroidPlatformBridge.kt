@@ -34,6 +34,7 @@ import com.opensro.mobile.input.SroKey
 import com.opensro.mobile.model.AppSettings
 import com.opensro.mobile.model.BotScriptMode
 import com.opensro.mobile.model.GamepadDefaults
+import com.opensro.mobile.model.MonsterMemoryCodec
 import com.opensro.mobile.model.OrientationMode
 import com.opensro.mobile.model.ServerPreset
 import com.opensro.mobile.model.UrlSanitizer
@@ -75,7 +76,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             showSideShortcuts = prefs.getBoolean(KEY_SHOW_SHORTCUTS, false),
             overlayOpacity = prefs.getFloat(KEY_OVERLAY_OPACITY, 0.72f).coerceIn(0.30f, 1.0f),
             backSendsEscape = prefs.getBoolean(KEY_BACK_SENDS_ESCAPE, true),
-            showStatusPill = prefs.getBoolean(KEY_STATUS_PILL, false),
+            showStatusPill = prefs.getBoolean(KEY_STATUS_PILL, true),
             nativeBotPanel = prefs.getBoolean(KEY_NATIVE_BOT_PANEL, true),
             pictureInPicture = prefs.getBoolean(KEY_PIP, true),
             webDebugging = prefs.getBoolean(KEY_WEB_DEBUGGING, true),
@@ -83,6 +84,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             autoRecover = prefs.getBoolean(KEY_AUTO_RECOVER, true),
             controlScale = prefs.getFloat(KEY_CONTROL_SCALE, 1.0f).coerceIn(0.8f, 1.5f),
             gamepadBindings = GamepadDefaults.decode(prefs.getString(KEY_GAMEPAD_BINDINGS, null)),
+            recentMonsters = MonsterMemoryCodec.decode(prefs.getString(KEY_RECENT_MONSTERS, null)),
             llmCommander = prefs.getBoolean(KEY_LLM_COMMANDER, false),
             llmRemote = prefs.getBoolean(KEY_LLM_REMOTE, false),
             llmPort = prefs.getInt(KEY_LLM_PORT, 8765).coerceIn(1024, 65535),
@@ -111,6 +113,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             .putBoolean(KEY_AUTO_RECOVER, settings.autoRecover)
             .putFloat(KEY_CONTROL_SCALE, settings.clampedScale())
             .putString(KEY_GAMEPAD_BINDINGS, GamepadDefaults.encode(settings.gamepadBindings))
+            .putString(KEY_RECENT_MONSTERS, MonsterMemoryCodec.encode(settings.recentMonsters))
             .putBoolean(KEY_LLM_COMMANDER, settings.llmCommander)
             .putBoolean(KEY_LLM_REMOTE, settings.llmRemote)
             .putInt(KEY_LLM_PORT, settings.llmPort.coerceIn(1024, 65535))
@@ -143,6 +146,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
         const val KEY_AUTO_RECOVER = "auto_recover"
         const val KEY_CONTROL_SCALE = "control_scale"
         const val KEY_GAMEPAD_BINDINGS = "gamepad_bindings"
+        const val KEY_RECENT_MONSTERS = "recent_monsters"
     }
 }
 

@@ -95,7 +95,7 @@ data class AppSettings(
     val overlayOpacity: Float = 0.72f,
     val backSendsEscape: Boolean = true,
     /** Small status pill at the top edge while the bot runs (off: nothing is drawn over the game). */
-    val showStatusPill: Boolean = false,
+    val showStatusPill: Boolean = true,
     /** Hide NIX's in-page window and drive the bot from the native panel instead. */
     val nativeBotPanel: Boolean = true,
     /** Shrink to picture-in-picture when leaving the app while the bot is running. */
@@ -106,6 +106,8 @@ data class AppSettings(
     val autoRecover: Boolean = true,
     val controlScale: Float = 1.0f,
     val gamepadBindings: Map<GamepadButton, String> = GamepadDefaults.BINDINGS,
+    /** Last monsters hunted from the Monster tab, most recent first. */
+    val recentMonsters: List<MonsterInfo> = emptyList(),
     /** Local control API for an external LLM commander (tools/brain). Off by default. */
     val llmCommander: Boolean = false,
     /** Listen on all interfaces (a brain on a PC) instead of this phone only. */

@@ -8,6 +8,7 @@ import android.service.quicksettings.TileService
 import com.opensro.mobile.session.BotTelemetry
 import com.opensro.mobile.session.GameSession
 import com.opensro.mobile.session.SessionAction
+import com.opensro.mobile.ui.Format
 
 /** Quick Settings tile: start/stop the bot, or open the game when it is not running. */
 class BotTileService : TileService() {
@@ -53,7 +54,10 @@ class BotTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
                 !live -> "Open game"
-                t!!.running -> "Botting"
+                t!!.running -> buildString {
+                    append("Botting")
+                    t.perHour(t.sessionGold)?.let { append(" · ").append(Format.compact(it)).append("/h") }
+                }
                 else -> "Paused"
             }
         }

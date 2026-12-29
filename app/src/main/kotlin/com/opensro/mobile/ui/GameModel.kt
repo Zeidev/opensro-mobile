@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.opensro.mobile.CrashReporter
@@ -33,6 +34,9 @@ import com.opensro.mobile.session.NixProfileBackup
 import org.json.JSONObject
 
 enum class PanelPage { BOT, FARM, CONTROLS, DISPLAY, SERVER, SYSTEM }
+
+/** One recent bot event kept for the native activity feed. */
+data class ActivityEvent(val text: String, val level: String, val at: Long)
 
 /**
  * All state of the game screen plus the operations that talk to the page.
@@ -199,19 +203,58 @@ class GameModel(
     // Last NIX toast already shown (-1: baseline not taken yet for this page, so old toasts aren't replayed).
     private var lastToastSeq = -1
 
+    /** Recent bot events for the native activity feed, newest first. */
+    val recentEvents = mutableStateListOf<ActivityEvent>()
+    private var lastInWorld: Boolean? = null
+    private var lastRunning: Boolean? = null
+    private var lastDead: Boolean? = null
+    private var lastState: String = ""
+
     fun onPageStarted() {
         lastToastSeq = -1
         windowPolicyTicks = 0
         nixWindowVisible = false
+        lastInWorld = null
+        lastRunning = null
+        lastDead = null
+        lastState = ""
     }
 
     fun onTelemetry(t: BotTelemetry?) {
         GameSession.publish(t)
         surfaceNixToast(t)
+        recordLifecycle(t)
         if (t?.botLoaded == true && windowPolicyTicks < WINDOW_POLICY_TICKS) {
             windowPolicyTicks++
             if (settings.nativeBotPanel) applyNixWindow(false) else refreshNixWindowState()
         }
+    }
+
+    private fun logEvent(text: String, level: String = "info") {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        recentEvents.add(0, ActivityEvent(clean, level, System.currentTimeMillis()))
+        while (recentEvents.size > MAX_EVENTS) recentEvents.removeAt(recentEvents.lastIndex)
+    }
+
+    /** Turns telemetry transitions (world, bot, death, state) into feed entries. */
+    private fun recordLifecycle(t: BotTelemetry?) {
+        if (t == null || !t.botLoaded) return
+        val state = t.stateText.trim()
+        if (lastInWorld != null) {
+            if (lastInWorld != t.inWorld) logEvent(if (t.inWorld) "Entered the world." else "Left the world.")
+            if (t.inWorld) {
+                if (lastRunning != null && lastRunning != t.running) logEvent(if (t.running) "Bot started." else "Bot stopped.")
+                if (lastDead != null && lastDead != t.isDead) {
+                    logEvent(if (t.isDead) "Character died." else "Character revived.", if (t.isDead) "danger" else "info")
+                }
+            }
+        }
+        if (t.inWorld && state.isNotBlank() && state != lastState && lastInWorld != null) logEvent(state)
+        lastInWorld = t.inWorld
+        lastRunning = t.running
+        lastDead = t.isDead
+        lastState = if (t.inWorld) state else ""
     }
 
     /** NIX explains itself only inside its own window; show its messages natively while that window is hidden. */
@@ -223,7 +266,10 @@ class GameModel(
         }
         if (t.toastSeq > lastToastSeq) {
             lastToastSeq = t.toastSeq
-            if (!nixWindowVisible && t.toastMessage.isNotBlank()) notify(t.toastMessage)
+            if (t.toastMessage.isNotBlank()) {
+                logEvent(t.toastMessage, t.toastLevel.ifBlank { "info" })
+                if (!nixWindowVisible) notify(t.toastMessage)
+            }
         }
     }
 
@@ -436,6 +482,8 @@ class GameModel(
 
     fun huntMonster(area: MonsterArea) {
         val monster = selectedMonster ?: return
+        val recents = (listOf(monster) + settings.recentMonsters.filterNot { it.id == monster.id }).take(MAX_RECENT_MONSTERS)
+        updateSettings(settings.copy(recentMonsters = recents))
         farmAction(GoldFarmBridge.huntMonsterJs(monster.id, area.index, farmSellGear))
         mainHandler.postDelayed({ refreshMonsters() }, 600)
     }
@@ -491,6 +539,8 @@ class GameModel(
 
     private companion object {
         const val WINDOW_POLICY_TICKS = 5
+        const val MAX_EVENTS = 25
+        const val MAX_RECENT_MONSTERS = 5
     }
 
     private data class CommandResult(val ok: Boolean, val message: String, val visible: Boolean?)

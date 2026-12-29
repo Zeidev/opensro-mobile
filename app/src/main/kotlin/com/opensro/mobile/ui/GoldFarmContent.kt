@@ -93,6 +93,7 @@ fun GoldFarmContent(
     monsters: List<MonsterInfo> = emptyList(),
     selectedMonster: MonsterInfo? = null,
     monsterAreas: List<MonsterArea> = emptyList(),
+    recentMonsters: List<MonsterInfo> = emptyList(),
     onMonsterTabOpen: () -> Unit = {},
     onMonsterQueryChange: (String) -> Unit = {},
     onSelectMonster: (MonsterInfo) -> Unit = {},
@@ -159,6 +160,7 @@ fun GoldFarmContent(
                 monsters = monsters,
                 selected = selectedMonster,
                 areas = monsterAreas,
+                recent = recentMonsters,
                 onQueryChange = onMonsterQueryChange,
                 onSelect = onSelectMonster,
                 onClear = onClearMonster,
@@ -209,6 +211,7 @@ private fun MonsterHuntTab(
     monsters: List<MonsterInfo>,
     selected: MonsterInfo?,
     areas: List<MonsterArea>,
+    recent: List<MonsterInfo>,
     onQueryChange: (String) -> Unit,
     onSelect: (MonsterInfo) -> Unit,
     onClear: () -> Unit,
@@ -238,6 +241,41 @@ private fun MonsterHuntTab(
             return@Column
         }
         if (selected == null) {
+            if (recent.isNotEmpty()) {
+                Text(
+                    "RECENT",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SroColors.GoldPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+                recent.forEach { m ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SroColors.SurfaceVariant.copy(alpha = 0.72f),
+                        modifier = Modifier.fillMaxWidth().clickable { onSelect(m) },
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = m.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SroColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "Lv.${m.level}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SroColors.IceSecondary,
+                            )
+                        }
+                    }
+                }
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,

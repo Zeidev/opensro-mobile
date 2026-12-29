@@ -229,6 +229,34 @@ private fun BotPage(model: GameModel, host: PanelHost) {
 
     if (t.gearReview) GearReviewCard(t.gearMessage, model)
 
+    if (model.recentEvents.isNotEmpty()) {
+        SettingsGroup("Recent activity") {
+            model.recentEvents.take(6).forEachIndexed { index, event ->
+                if (index > 0) GroupDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    StatusDot(
+                        when (event.level.lowercase()) {
+                            "danger", "error" -> SroColors.Danger
+                            "warn", "warning" -> SroColors.GoldPrimary
+                            else -> SroColors.IceSecondary
+                        },
+                    )
+                    Text(
+                        text = event.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SroColors.TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+
     // Primary actions
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         Button(
@@ -446,6 +474,7 @@ private fun FarmPage(model: GameModel) {
         monsters = model.monsters,
         selectedMonster = model.selectedMonster,
         monsterAreas = model.monsterAreas,
+        recentMonsters = model.settings.recentMonsters,
         onMonsterTabOpen = model::refreshMonsters,
         onMonsterQueryChange = model::setMonsterSearch,
         onSelectMonster = model::selectMonster,

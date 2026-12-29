@@ -6,6 +6,8 @@ import com.opensro.mobile.input.SroKeys
 import com.opensro.mobile.model.AppSettings
 import com.opensro.mobile.model.BotScriptMode
 import com.opensro.mobile.model.FarmSpotInfo
+import com.opensro.mobile.model.MonsterInfo
+import com.opensro.mobile.model.MonsterMemoryCodec
 import com.opensro.mobile.model.ServerPreset
 import com.opensro.mobile.model.UrlSanitizer
 import org.junit.Test
@@ -264,5 +266,18 @@ class OpenSroSharedTest {
         val feedback = GoldFarmBridge.parseActionFeedback("""{"ok":true,"message":"Walking to spot."}""")
         assertTrue(feedback.ok)
         assertEquals("Walking to spot.", feedback.message)
+    }
+
+    @Test
+    fun monsterMemoryRoundTripsAndDropsInvalidEntries() {
+        val monsters = listOf(
+            MonsterInfo(id = 7, name = "Bandit", level = 12, spawns = 40),
+            MonsterInfo(id = 3, name = "Mangyang", level = 4, spawns = 12),
+        )
+        assertEquals(monsters, MonsterMemoryCodec.decode(MonsterMemoryCodec.encode(monsters)))
+        assertTrue(MonsterMemoryCodec.decode(null).isEmpty())
+        assertTrue(MonsterMemoryCodec.decode("not json").isEmpty())
+        assertTrue(MonsterMemoryCodec.decode("""[{"id":1,"name":""}]""").isEmpty())
+        assertTrue(AppSettings().showStatusPill)
     }
 }

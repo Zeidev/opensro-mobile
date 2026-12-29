@@ -70,6 +70,45 @@ data class MonsterInfo(
     val spawns: Int,
 )
 
+/** Stores the recent-monster list in settings as a compact JSON string. */
+object MonsterMemoryCodec {
+    fun encode(monsters: List<MonsterInfo>): String {
+        val arr = org.json.JSONArray()
+        monsters.forEach { m ->
+            arr.put(
+                org.json.JSONObject()
+                    .put("id", m.id)
+                    .put("name", m.name)
+                    .put("level", m.level)
+                    .put("spawns", m.spawns),
+            )
+        }
+        return arr.toString()
+    }
+
+    fun decode(raw: String?): List<MonsterInfo> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val name = o.optString("name")
+                    if (name.isBlank()) continue
+                    add(
+                        MonsterInfo(
+                            id = o.optInt("id"),
+                            name = name,
+                            level = o.optInt("level"),
+                            spawns = o.optInt("spawns"),
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+}
+
 /** One spawn area of the chosen monster, best first. [teleport] is empty when the character walks. */
 data class MonsterArea(
     val index: Int,

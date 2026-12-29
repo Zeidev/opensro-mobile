@@ -117,11 +117,27 @@ fun GameScreen(
         val text = model.message ?: return@LaunchedEffect
         model.message = null
         // NIX refuses to hunt in town without a spot: offer a shortcut to the spot finder.
-        val needsSpot = text.contains("hunting spot", ignoreCase = true)
-        val result = snackbar.showSnackbar(text, actionLabel = if (needsSpot) "Pick spot" else null, withDismissAction = needsSpot)
+        val needsSpot = text.contains("hunting spot", ignoreCase = true) || text.contains("No saved hunting", ignoreCase = true)
+        val needsTown = !needsSpot && (
+            text.contains("inventory full", ignoreCase = true) ||
+                text.contains("HP potions", ignoreCase = true) ||
+                text.contains("Return scroll", ignoreCase = true) ||
+                text.contains("Travel scrolls", ignoreCase = true)
+            )
+        val actionLabel = when {
+            needsSpot -> "Pick spot"
+            needsTown -> "Go to town"
+            else -> null
+        }
+        val result = snackbar.showSnackbar(text, actionLabel = actionLabel, withDismissAction = actionLabel != null)
         if (result == SnackbarResult.ActionPerformed) {
-            model.panelPage = PanelPage.FARM
-            model.panelOpen = true
+            when {
+                needsSpot -> {
+                    model.panelPage = PanelPage.FARM
+                    model.panelOpen = true
+                }
+                needsTown -> model.goToTown()
+            }
         }
     }
 
