@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import java.util.concurrent.CopyOnWriteArraySet
 
 /** Actions that can be triggered from outside the game screen (e.g. notification buttons). */
-enum class SessionAction { TOGGLE_BOT, STOP_BOT, GO_TO_TOWN }
+enum class SessionAction { TOGGLE_BOT, STOP_BOT, GO_TO_TOWN, QUIT }
 
 /**
  * Process-wide bridge between the game WebView (owned by the activity) and the

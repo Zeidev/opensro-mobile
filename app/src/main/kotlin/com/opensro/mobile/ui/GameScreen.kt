@@ -64,6 +64,7 @@ fun GameScreen(
     panelToggleRequests: Int,
     registerBackHandler: ((() -> Boolean)) -> Unit,
     onControllerChanged: (GameWebViewActions?) -> Unit,
+    onQuitApp: () -> Unit,
 ) {
     val settings = model.settings
     val haptics = rememberHaptics()
@@ -89,6 +90,7 @@ fun GameScreen(
                 SessionAction.TOGGLE_BOT -> model.toggleBot(haptics)
                 SessionAction.STOP_BOT -> model.stopBot()
                 SessionAction.GO_TO_TOWN -> model.goToTown()
+                SessionAction.QUIT -> onQuitApp()
             }
         }
         onDispose {

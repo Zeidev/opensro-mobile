@@ -48,6 +48,8 @@ class KeepAliveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                // Close the game too, not just the notification: Quit ends the whole app.
+                GameSession.dispatch(SessionAction.QUIT)
                 shutdown()
                 return START_NOT_STICKY
             }

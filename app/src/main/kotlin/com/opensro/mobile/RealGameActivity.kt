@@ -137,6 +137,7 @@ class RealGameActivity : ComponentActivity() {
                 panelToggleRequests = panelToggleRequests,
                 registerBackHandler = { backHandler = it },
                 onControllerChanged = { controller = it },
+                onQuitApp = { quitApp() },
             )
         }
 
@@ -172,6 +173,12 @@ class RealGameActivity : ComponentActivity() {
         CookieManager.getInstance().flush()
         (controller as? AndroidGameWebViewActions)?.flushCookies()
         super.onPause()
+    }
+
+    /** The notification's Quit action: close the game task and stop the keep-alive service. */
+    private fun quitApp() {
+        KeepAliveService.stop(this)
+        finishAndRemoveTask()
     }
 
     override fun onDestroy() {
