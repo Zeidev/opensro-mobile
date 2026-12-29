@@ -16,7 +16,7 @@
 :host(.mobile) header{height:44px;cursor:default;padding:0 52px 0 12px;justify-content:flex-start;gap:6px}
 :host(.mobile) header button.layout,:host(.mobile) header button.discord{display:none!important}
 :host(.mobile) header button.render-toggle{height:34px;width:auto;min-width:76px;font-size:13px}
-:host(.mobile) header button.fold{display:none!important} /* the fixed top-right orb opens and closes the sheet */
+:host(.mobile) header button.fold{display:flex!important;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;right:50px;top:0;background-position:center;background-repeat:no-repeat;background-size:22px 22px}
 
 /* ---- buttons ---- */
 :host(.mobile) button{min-height:40px;height:auto;font-size:14px;padding:0 10px;touch-action:manipulation}
