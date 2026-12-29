@@ -355,6 +355,13 @@ fun GameScreen(
                     .padding(bottom = 12.dp),
             )
 
+            if (model.homeVisible && !inPictureInPicture) {
+                HomeDashboard(model = model, onEnterGame = {
+                    haptics.tap()
+                    model.homeVisible = false
+                })
+            }
+
             UpdateGate()
         }
     }

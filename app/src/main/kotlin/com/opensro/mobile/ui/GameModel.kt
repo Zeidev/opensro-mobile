@@ -68,6 +68,9 @@ class GameModel(
     var panelOpen by mutableStateOf(false)
     var panelPage by mutableStateOf(PanelPage.BOT)
 
+    // Start dashboard shown over the loading game until the player enters the world view.
+    var homeVisible by mutableStateOf(true)
+
     // Transient message shown as a snackbar.
     var message: String? by mutableStateOf(null)
 

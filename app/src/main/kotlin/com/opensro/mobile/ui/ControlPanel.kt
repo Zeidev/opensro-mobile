@@ -111,8 +111,13 @@ fun ControlPanel(model: GameModel, host: PanelHost, modifier: Modifier = Modifie
             NavigationRail(
                 containerColor = Color.Transparent,
                 header = {
-                    IconButton(onClick = { model.panelOpen = false }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close panel", tint = SroColors.TextMuted)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconButton(onClick = { model.panelOpen = false; model.homeVisible = true }) {
+                            Icon(Icons.Filled.Home, contentDescription = "Dashboard", tint = SroColors.TextMuted)
+                        }
+                        IconButton(onClick = { model.panelOpen = false }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Close panel", tint = SroColors.TextMuted)
+                        }
                     }
                 },
             ) {
