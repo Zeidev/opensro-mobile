@@ -388,6 +388,7 @@ const UI = {
       if (savedOrb && Number.isFinite(savedOrb.x) && Number.isFinite(savedOrb.y)) this.moveOrb(savedOrb.x, savedOrb.y);
       this.enableMobileScroll();
     }
+    if (typeof I18N !== 'undefined') I18N.observe(this.root);
   },
   // Mobile fork: the whole sheet scrolls. The game page's shadow root makes native touch scrolling unreliable in
   // some WebViews, so a vertical drag on the sheet also moves its body directly. Buttons and inputs still tap.
@@ -796,7 +797,7 @@ const UI = {
     const bodyScroll = this.mobile ? this.body.scrollTop : 0;
     this.drawnView = view;
     this.refreshers = []; this.pane.replaceChildren();
-    [...this.nav.children].forEach(b => b.setAttribute('aria-selected', String(b.textContent === this.current)));
+    [...this.nav.children].forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === this.current)));
     // Mobile fork: scroll only the tab row horizontally; scrollIntoView here also scrolled the whole sheet to the top.
     if (this.mobile) {
       const selected = this.nav.querySelector('[aria-selected=true]');
@@ -845,7 +846,7 @@ const UI = {
     } else if (this.current === 'Wardrobe') {
       LeanWardrobe.draw(this.pane);
     } else {
-      this.sections('settingsStats', 'settingsBehaviour', 'settingsObstacles', 'settingsAntiStuck', 'settingsMastery', 'settingsStatPoints', 'settingsProfiles', 'settingsShare', 'settingsReports', 'settingsSessionReport', 'settingsLive', 'settingsActivity');
+      this.sections('settingsLanguage', 'settingsStats', 'settingsBehaviour', 'settingsObstacles', 'settingsAntiStuck', 'settingsMastery', 'settingsStatPoints', 'settingsProfiles', 'settingsShare', 'settingsReports', 'settingsSessionReport', 'settingsLive', 'settingsActivity');
     }
     this.balance();
     this.update();
@@ -1602,6 +1603,15 @@ const UI = {
   section_settingsStatPoints(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();
       StatPoints.draw(host);
+  },
+  section_settingsLanguage(host) {
+    host.append(this.group('Language / Dil',
+      this.select('Interface language', [['auto', 'Automatic (device)'], ['tr', 'T\u00fcrk\u00e7e'], ['en', 'English']], () => I18N.lang, v => {
+        I18N.set(v);
+        this.draw();
+        I18N.observe(this.root);
+      }),
+      el('p', 'Changes the text of the ZEI panel. Game messages from the server stay as they are.', 'muted')));
   },
   section_settingsProfiles(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();

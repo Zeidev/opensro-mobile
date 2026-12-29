@@ -151,6 +151,7 @@ parts = [header, utils, (base / 'lean-settings.js').read_text(encoding='utf-8'),
          (base / 'lean-equip.js').read_text(encoding='utf-8'),
          (base / 'lean-map.js').read_text(encoding='utf-8'),
          (base / 'lean-render.js').read_text(encoding='utf-8'),
+         '/*__LEAN_I18N__*/',
          (base / 'lean-ui.js').read_text(encoding='utf-8'),
          (base / 'lean-session.js').read_text(encoding='utf-8'),
          (base / 'lean-logging.js').read_text(encoding='utf-8'),
@@ -168,6 +169,8 @@ output = '\n\n'.join(parts).replace('[SRO Asistan]', '[NIX]')
 output = english_only(output)
 left = leftovers(output)
 assert not left, 'Turkish text left in the bot: ' + repr(left[:5])
+# The Turkish dictionary is added after the English-only pass on purpose.
+output = output.replace('/*__LEAN_I18N__*/', (base / 'lean-i18n.js').read_text(encoding='utf-8'))
 (base / 'bot.lean.user.js').write_text(output, encoding='utf-8', newline='\n')
 (base / 'bot.lean.meta.js').write_text(header[:header.index('// ==/UserScript==') + len('// ==/UserScript==')] + '\n', encoding='utf-8', newline='\n')
 print(f'Built bot.lean.user.js: {len(output.encode("utf-8")):,} bytes, {len(output.splitlines()):,} lines')
