@@ -21010,6 +21010,7 @@ const I18N = {
     'Add': 'Ekle', 'Remove': 'Kaldır', 'Change': 'Değiştir', 'Refresh': 'Yenile', 'Hunt': 'Avlan',
     'Confirm': 'Onayla', 'Cancel': 'İptal', 'Apply': 'Uygula', 'Copy': 'Kopyala', 'Close': 'Kapat',
     'Up': 'Yukarı', 'Down': 'Aşağı', 'Save': 'Kaydet', 'Delete': 'Sil', 'Reset': 'Sıfırla',
+    'Reset all settings': 'Tüm Ayarları Sıfırla', 'Press again to reset everything': 'Her Şeyi Sıfırlamak İçin Tekrar Bas',
     'Turn off': 'Kapat', 'Turn on': 'Aç', 'Apply import': 'İçe Aktarmayı Uygula', 'Preview import': 'İçe Aktarmayı Önizle',
     'Undo': 'Geri Al', 'Undo last change': 'Son Değişikliği Geri Al', 'Undo last import': 'Son İçe Aktarmayı Geri Al',
     'Re-scan': 'Yeniden Tara', 'Fix the next thing': 'Sıradaki Eksiği Düzelt', 'Wait': 'Bekle',
@@ -22789,7 +22790,22 @@ const UI = {
   section_settingsProfiles(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();
       host.append(this.group('Profiles', el('p', 'Settings are saved separately for each character.', 'muted'),
-        this.button('Export full backup (with my positions)', () => this.exportBackup())));
+        this.button('Export full backup (with my positions)', () => this.exportBackup()),
+        this.button(this.resetArmedUntil > Date.now() ? 'Press again to reset everything' : 'Reset all settings', () => this.resetProfile()),
+        el('p', 'Reset all settings puts this character back to the default ZEI setup (hunting spot, skills, loot, potions, town and all other bot settings). Export a backup first if you may want them back.', 'muted')));
+  },
+  resetProfile() {
+    if ((this.resetArmedUntil || 0) <= Date.now()) {
+      this.resetArmedUntil = Date.now() + 5000;
+      this.toast('Press Reset all settings again within 5 seconds to confirm. Every ZEI setting of this character will be cleared.', 'warn', 5000);
+      UI.draw();
+      return;
+    }
+    this.resetArmedUntil = 0;
+    Settings.profile = botProfile(null);
+    Settings.saveProfile();
+    UI.toast('All ZEI settings for this character were reset to defaults.', 'info', 5000);
+    UI.draw();
   },
   section_settingsShare(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();

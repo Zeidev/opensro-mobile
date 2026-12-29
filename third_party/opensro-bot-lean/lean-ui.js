@@ -1616,7 +1616,22 @@ const UI = {
   section_settingsProfiles(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();
       host.append(this.group('Profiles', el('p', 'Settings are saved separately for each character.', 'muted'),
-        this.button('Export full backup (with my positions)', () => this.exportBackup())));
+        this.button('Export full backup (with my positions)', () => this.exportBackup()),
+        this.button(this.resetArmedUntil > Date.now() ? 'Press again to reset everything' : 'Reset all settings', () => this.resetProfile()),
+        el('p', 'Reset all settings puts this character back to the default ZEI setup (hunting spot, skills, loot, potions, town and all other bot settings). Export a backup first if you may want them back.', 'muted')));
+  },
+  resetProfile() {
+    if ((this.resetArmedUntil || 0) <= Date.now()) {
+      this.resetArmedUntil = Date.now() + 5000;
+      this.toast('Press Reset all settings again within 5 seconds to confirm. Every ZEI setting of this character will be cleared.', 'warn', 5000);
+      UI.draw();
+      return;
+    }
+    this.resetArmedUntil = 0;
+    Settings.profile = botProfile(null);
+    Settings.saveProfile();
+    UI.toast('All ZEI settings for this character were reset to defaults.', 'info', 5000);
+    UI.draw();
   },
   section_settingsShare(host) {
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();

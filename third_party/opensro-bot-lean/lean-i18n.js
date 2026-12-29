@@ -23,6 +23,7 @@ const I18N = {
     'Add': 'Ekle', 'Remove': 'Kaldır', 'Change': 'Değiştir', 'Refresh': 'Yenile', 'Hunt': 'Avlan',
     'Confirm': 'Onayla', 'Cancel': 'İptal', 'Apply': 'Uygula', 'Copy': 'Kopyala', 'Close': 'Kapat',
     'Up': 'Yukarı', 'Down': 'Aşağı', 'Save': 'Kaydet', 'Delete': 'Sil', 'Reset': 'Sıfırla',
+    'Reset all settings': 'Tüm Ayarları Sıfırla', 'Press again to reset everything': 'Her Şeyi Sıfırlamak İçin Tekrar Bas',
     'Turn off': 'Kapat', 'Turn on': 'Aç', 'Apply import': 'İçe Aktarmayı Uygula', 'Preview import': 'İçe Aktarmayı Önizle',
     'Undo': 'Geri Al', 'Undo last change': 'Son Değişikliği Geri Al', 'Undo last import': 'Son İçe Aktarmayı Geri Al',
     'Re-scan': 'Yeniden Tara', 'Fix the next thing': 'Sıradaki Eksiği Düzelt', 'Wait': 'Bekle',
