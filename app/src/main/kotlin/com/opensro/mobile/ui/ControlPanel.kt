@@ -721,6 +721,10 @@ private fun SystemPage(model: GameModel) {
             model.updateSettings(s.copy(botScriptMode = if (on) BotScriptMode.NIX else BotScriptMode.OFF))
         }
         GroupDivider()
+        SwitchRow("Backup navdata", "Auto-caravan navdata set; off uses the default map data. Reloads the game.", s.useBackupNavdata) {
+            model.updateSettings(s.copy(useBackupNavdata = it))
+        }
+        GroupDivider()
         SwitchRow("Native bot panel", "Hide ZEI's own window and use this panel instead", s.nativeBotPanel) {
             model.updateSettings(s.copy(nativeBotPanel = it))
         }

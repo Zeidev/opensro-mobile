@@ -383,7 +383,11 @@ const UI = {
     this.draw(); this.update();
     this.restorePanel();
     if (this.uiPrefs().minimised) this.minimise(true);
-    if (this.mobile) this.enableMobileScroll();
+    if (this.mobile) {
+      const savedOrb = this.uiPrefs().orbPos;
+      if (savedOrb && Number.isFinite(savedOrb.x) && Number.isFinite(savedOrb.y)) this.moveOrb(savedOrb.x, savedOrb.y);
+      this.enableMobileScroll();
+    }
   },
   // Mobile fork: the whole sheet scrolls. The game page's shadow root makes native touch scrolling unreliable in
   // some WebViews, so a vertical drag on the sheet also moves its body directly. Buttons and inputs still tap.
@@ -562,26 +566,35 @@ const UI = {
     Icons.paint(orb, 'action\\icon_cha_auto_attack.ddj');
     let drag = null;
     orb.addEventListener('pointerdown', e => {
-      if (this.mobile || e.button !== 0) return;
-      drag = { x: e.clientX, y: e.clientY, left: this.root.host.offsetLeft, top: this.root.host.offsetTop, moved: false };
+      if (e.button !== 0) return;
+      const at = orb.getBoundingClientRect();
+      drag = { x: e.clientX, y: e.clientY, left: this.mobile ? at.left : this.root.host.offsetLeft, top: this.mobile ? at.top : this.root.host.offsetTop, moved: false };
       orb.setPointerCapture(e.pointerId);
     });
     orb.addEventListener('pointermove', e => {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-      if (drag.moved) this.placeOrb(drag.left + dx, drag.top + dy);
+      if (drag.moved) {
+        if (this.mobile) this.moveOrb(drag.left + dx, drag.top + dy);
+        else this.placeOrb(drag.left + dx, drag.top + dy);
+      }
     });
     const done = () => {
       if (!drag) return;
-      if (drag.moved) { this.orbDragged = true; this.uiPrefs({ orb: { x: this.root.host.offsetLeft, y: this.root.host.offsetTop } }); }
+      if (drag.moved) {
+        this.orbDragged = true;
+        if (this.mobile) {
+          const r = orb.getBoundingClientRect();
+          this.uiPrefs({ orbPos: { x: Math.round(r.left), y: Math.round(r.top) } });
+        } else this.uiPrefs({ orb: { x: this.root.host.offsetLeft, y: this.root.host.offsetTop } });
+      }
       drag = null;
     };
     orb.addEventListener('pointerup', done); orb.addEventListener('pointercancel', done);
     orb.addEventListener('click', () => {
-      if (this.mobile) { this.minimise(!this.minimised); return; }
       if (this.orbDragged) { this.orbDragged = false; return; }
-      this.minimise(false);
+      this.minimise(this.mobile ? !this.minimised : false);
     });
     orb.addEventListener('pointerenter', () => { if (this.orbAlert) setTimeout(() => { this.orbAlert = ''; this.updateOrb(); }, 2500); });
     return orb;
@@ -606,6 +619,16 @@ const UI = {
     host.style.right = 'auto';
     host.style.left = clamp(x, 0, Math.max(0, innerWidth - 44)) + 'px';
     host.style.top = clamp(y, 0, Math.max(0, innerHeight - 44)) + 'px';
+  },
+  // Mobile fork: the fixed top-right orb is draggable anywhere and remembers its spot.
+  moveOrb(x, y) {
+    const orb = this.orb;
+    if (!orb) return;
+    const w = orb.offsetWidth || 44, h = orb.offsetHeight || 44;
+    orb.style.left = clamp(x, 4, Math.max(4, W.innerWidth - w - 4)) + 'px';
+    orb.style.top = clamp(y, 4, Math.max(4, W.innerHeight - h - 4)) + 'px';
+    orb.style.right = 'auto';
+    orb.style.bottom = 'auto';
   },
   minimise(on) {
     const host = this.root?.host;

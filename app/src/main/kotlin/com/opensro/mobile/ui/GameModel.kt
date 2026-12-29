@@ -195,8 +195,10 @@ class GameModel(
         GameSession.liveNotification = normalized.liveNotification
         onApplyWindowSettings(normalized)
         if (previous.nativeBotPanel != normalized.nativeBotPanel) setNixWindow(!normalized.nativeBotPanel)
-        // The bot is injected when a WebView is created, so switching it needs a new WebView.
-        if (previous.botScriptMode != normalized.botScriptMode) recreateWebView()
+        // Injected at WebView creation, so switching these needs a new WebView.
+        if (previous.botScriptMode != normalized.botScriptMode || previous.useBackupNavdata != normalized.useBackupNavdata) {
+            recreateWebView()
+        }
         if (previous.llmCommander != normalized.llmCommander || previous.llmRemote != normalized.llmRemote ||
             previous.llmPort != normalized.llmPort || previous.llmToken != normalized.llmToken) applyBrainServer()
     }

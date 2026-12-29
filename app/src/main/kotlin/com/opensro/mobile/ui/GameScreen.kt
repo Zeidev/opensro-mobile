@@ -197,6 +197,7 @@ fun GameScreen(
                         configuredUrl = settings.activeUrl(),
                         keepAliveInBackground = settings.keepAliveInBackground,
                         botScriptMode = settings.botScriptMode,
+                        navdataAlt = settings.useBackupNavdata,
                         onControllerReady = { model.controller = it },
                         onUrlChanged = { currentUrl = it },
                         onLoadingChanged = { loading, progress ->

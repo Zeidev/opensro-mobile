@@ -11,8 +11,8 @@ const ROUTE_SEGMENT = 450;    // never skip a longer gap, so local A* stays chea
 const ROUTE_VISITED = 150000;
 
 const Route = {
-  areas: typeof NAVDATA_AREAS !== 'undefined' ? NAVDATA_AREAS : [],
-  base: typeof NAVDATA_BASE !== 'undefined' ? NAVDATA_BASE : '',
+  areas: W.__OPENSRO_NAVDATA_ALT__ === true && typeof NAVDATA_ALT_AREAS !== 'undefined' ? NAVDATA_ALT_AREAS : (typeof NAVDATA_AREAS !== 'undefined' ? NAVDATA_AREAS : []),
+  base: W.__OPENSRO_NAVDATA_ALT__ === true && typeof NAVDATA_ALT_BASE !== 'undefined' ? NAVDATA_ALT_BASE : (typeof NAVDATA_BASE !== 'undefined' ? NAVDATA_BASE : ''),
   cache: new Map(), loading: new Map(), dbp: null, loader: null, message: '',
   // Edges the game's collision does not walk (lean-route-check.js), per area, for this session: 'from>to' both ways.
   banned: new Map(),

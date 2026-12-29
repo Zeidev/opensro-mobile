@@ -11,6 +11,10 @@ cp "$FORK/bot.lean.user.js" "$ASSET"
 # The app serves nav graphs from its own assets; keep them in sync with the fork.
 mkdir -p "$ROOT/app/src/main/assets/worlddata/nav"
 cp "$FORK"/navdata-lean/*.bin "$ROOT/app/src/main/assets/worlddata/nav/"
+if [ -d "$FORK/navdata-alt-lean" ]; then
+    mkdir -p "$ROOT/app/src/main/assets/worlddata/nav-alt"
+    cp "$FORK"/navdata-alt-lean/*.bin "$ROOT/app/src/main/assets/worlddata/nav-alt/"
+fi
 
 version="$(sed -n 's#^// @version[[:space:]]*##p' "$ASSET" | head -n1)"
 echo "Installed: $ASSET"

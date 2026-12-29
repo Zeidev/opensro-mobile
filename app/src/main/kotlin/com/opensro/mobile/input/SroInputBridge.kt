@@ -4,10 +4,15 @@ import com.opensro.mobile.model.WebDiagnostics
 
 object SroInputBridge {
     const val VIRTUAL_NAVDATA_PREFIX = "/__opensro_mobile__/navdata-lean/"
+    const val VIRTUAL_NAVDATA_ALT_PREFIX = "/__opensro_mobile__/navdata-alt-lean/"
 
     fun sanitizeNavdataFilename(path: String): String? {
-        if (!path.startsWith(VIRTUAL_NAVDATA_PREFIX)) return null
-        val withoutPrefix = path.removePrefix(VIRTUAL_NAVDATA_PREFIX)
+        val prefix = when {
+            path.startsWith(VIRTUAL_NAVDATA_PREFIX) -> VIRTUAL_NAVDATA_PREFIX
+            path.startsWith(VIRTUAL_NAVDATA_ALT_PREFIX) -> VIRTUAL_NAVDATA_ALT_PREFIX
+            else -> return null
+        }
+        val withoutPrefix = path.removePrefix(prefix)
         val withoutQuery = withoutPrefix.substringBefore('?').substringBefore('#')
         if (withoutQuery.isEmpty() || withoutQuery.contains('/') || withoutQuery.contains('\\')) {
             return null
@@ -26,13 +31,14 @@ object SroInputBridge {
      * and evaluated in global scope, guarded to the top-level /play page only.
      * This replaces the old synchronous-XHR loader (slow, deprecated in Chromium).
      */
-    fun inlineBotInjectionJs(scriptSource: String): String =
+    fun inlineBotInjectionJs(scriptSource: String, navdataAlt: Boolean = false): String =
         buildString(scriptSource.length + 512) {
             append("(function(){try{")
             append("if(window.top!==window)return;")
             append("if(!location.pathname||!location.pathname.startsWith(\"/play\"))return;")
             append("if(window.__OPENSRO_MOBILE_BOT_LOADED__)return;")
             append("window.__OPENSRO_MOBILE_BOT_LOADED__=true;")
+            if (navdataAlt) append("window.__OPENSRO_NAVDATA_ALT__=true;")
             append("(0,eval)(")
             append(jsStringLiteral(scriptSource + "\n//# sourceURL=opensro-bot.user.js"))
             append(");")

@@ -92,6 +92,8 @@ data class AppSettings(
     /** Pause game drawing (black screen, world keeps running) when the app is in the background. */
     val pauseRenderInBackground: Boolean = true,
     val botScriptMode: BotScriptMode = BotScriptMode.NIX,
+    /** Use the backup (auto-caravan) route data instead of the default map data. */
+    val useBackupNavdata: Boolean = false,
     val showQuickHotbar: Boolean = false,
     val showSideShortcuts: Boolean = false,
     val overlayOpacity: Float = 0.72f,

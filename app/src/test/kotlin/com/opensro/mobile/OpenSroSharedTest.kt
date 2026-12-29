@@ -209,6 +209,11 @@ class OpenSroSharedTest {
             "index.json",
             SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-lean/index.json"),
         )
+        assertEquals(
+            "nav01.bin",
+            SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-alt-lean/nav01.bin"),
+        )
+        assertNull(SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-alt-lean/../secret.txt"))
         assertNull(SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-lean/../secret.txt"))
         assertNull(SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-lean/sub/nav01.bin"))
         assertNull(SroInputBridge.sanitizeNavdataFilename("/__opensro_mobile__/navdata-lean/"))

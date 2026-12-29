@@ -73,6 +73,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             keepAliveInBackground = prefs.getBoolean(KEY_KEEP_ALIVE_BACKGROUND, true),
             pauseRenderInBackground = prefs.getBoolean(KEY_PAUSE_RENDER_BACKGROUND, true),
             botScriptMode = botMode,
+            useBackupNavdata = prefs.getBoolean(KEY_BACKUP_NAVDATA, false),
             showQuickHotbar = prefs.getBoolean(KEY_SHOW_HOTBAR, false),
             showSideShortcuts = prefs.getBoolean(KEY_SHOW_SHORTCUTS, false),
             overlayOpacity = prefs.getFloat(KEY_OVERLAY_OPACITY, 0.72f).coerceIn(0.30f, 1.0f),
@@ -103,6 +104,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             .putBoolean(KEY_KEEP_ALIVE_BACKGROUND, settings.keepAliveInBackground)
             .putBoolean(KEY_PAUSE_RENDER_BACKGROUND, settings.pauseRenderInBackground)
             .putString(KEY_BOT_SCRIPT_MODE, settings.botScriptMode.name)
+            .putBoolean(KEY_BACKUP_NAVDATA, settings.useBackupNavdata)
             .putBoolean(KEY_SHOW_HOTBAR, settings.showQuickHotbar)
             .putBoolean(KEY_SHOW_SHORTCUTS, settings.showSideShortcuts)
             .putFloat(KEY_OVERLAY_OPACITY, settings.clampedOpacity())
@@ -137,6 +139,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
         const val KEY_KEEP_ALIVE_BACKGROUND = "keep_alive_background"
         const val KEY_PAUSE_RENDER_BACKGROUND = "pause_render_background"
         const val KEY_BOT_SCRIPT_MODE = "bot_script_mode"
+        const val KEY_BACKUP_NAVDATA = "backup_navdata"
         const val KEY_SHOW_HOTBAR = "show_quick_hotbar"
         const val KEY_SHOW_SHORTCUTS = "show_side_shortcuts"
         const val KEY_OVERLAY_OPACITY = "overlay_opacity"
@@ -162,7 +165,13 @@ object BundledBot {
     private val executor = Executors.newSingleThreadExecutor()
 
     @Volatile
+    private var source: String? = null
+
+    @Volatile
     private var injection: String? = null
+
+    @Volatile
+    private var injectionAltNavdata: String? = null
 
     @Volatile
     var version: String? = null
@@ -170,20 +179,31 @@ object BundledBot {
 
     fun preload(context: Context) {
         val app = context.applicationContext
-        executor.execute { runCatching { load(app) } }
+        executor.execute { runCatching { loadSource(app) } }
     }
 
     /** Blocks only if [preload] has not finished yet. */
-    fun injectionJs(context: Context): String? = injection ?: synchronized(this) { injection ?: load(context.applicationContext) }
+    fun injectionJs(context: Context, navdataAlt: Boolean = false): String? {
+        val raw = loadSource(context.applicationContext) ?: return null
+        return if (navdataAlt) {
+            injectionAltNavdata ?: synchronized(this) {
+                injectionAltNavdata ?: SroInputBridge.inlineBotInjectionJs(raw, navdataAlt = true).also { injectionAltNavdata = it }
+            }
+        } else {
+            injection ?: synchronized(this) {
+                injection ?: SroInputBridge.inlineBotInjectionJs(raw).also { injection = it }
+            }
+        }
+    }
 
     @Synchronized
-    private fun load(context: Context): String? {
-        injection?.let { return it }
-        val source = runCatching {
+    private fun loadSource(context: Context): String? {
+        source?.let { return it }
+        val text = runCatching {
             context.assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull() ?: return null
-        version = SroInputBridge.parseUserscriptVersion(source.take(4096))
-        return SroInputBridge.inlineBotInjectionJs(source).also { injection = it }
+        version = SroInputBridge.parseUserscriptVersion(text.take(4096))
+        return text.also { source = it }
     }
 }
 
@@ -291,6 +311,7 @@ fun PlatformGameWebView(
     configuredUrl: String,
     keepAliveInBackground: Boolean,
     botScriptMode: BotScriptMode,
+    navdataAlt: Boolean,
     onControllerReady: (GameWebViewActions) -> Unit,
     onUrlChanged: (String) -> Unit,
     onLoadingChanged: (Boolean, Int) -> Unit,
@@ -345,7 +366,7 @@ fun PlatformGameWebView(
                 }
 
                 // Inject the bot directly at document start (no blocking XHR, no remote code).
-                val injection = if (botScriptMode == BotScriptMode.NIX) BundledBot.injectionJs(context) else null
+                val injection = if (botScriptMode == BotScriptMode.NIX) BundledBot.injectionJs(context, navdataAlt) else null
                 val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
                 if (documentStartSupported) {
                     // Always on, bot or not: repairs the client's stuck-touch camera bug.
@@ -358,10 +379,14 @@ fun PlatformGameWebView(
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                         val path = request.url?.path.orEmpty()
-                        if (!path.startsWith(SroInputBridge.VIRTUAL_NAVDATA_PREFIX)) return null
+                        val assetDir = when {
+                            path.startsWith(SroInputBridge.VIRTUAL_NAVDATA_PREFIX) -> "worlddata/nav"
+                            path.startsWith(SroInputBridge.VIRTUAL_NAVDATA_ALT_PREFIX) -> "worlddata/nav-alt"
+                            else -> return null
+                        }
                         val fileName = SroInputBridge.sanitizeNavdataFilename(path)
                         val stream = fileName?.let {
-                            runCatching { view.context.applicationContext.assets.open("worlddata/nav/$it") }.getOrNull()
+                            runCatching { view.context.applicationContext.assets.open("$assetDir/$it") }.getOrNull()
                         }
                         return if (stream != null) {
                             WebResourceResponse("application/octet-stream", null, 200, "OK", mapOf("Cache-Control" to "max-age=86400"), stream)
