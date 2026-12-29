@@ -180,6 +180,18 @@ private fun BotPage(model: GameModel, host: PanelHost) {
     val t = model.telemetry
     val haptics = rememberHaptics()
 
+    SettingsGroup {
+        ActionRow(
+            title = "Dashboard",
+            subtitle = "Open the home screen with status, session stats and quick actions",
+            trailing = "›",
+        ) {
+            haptics.tap()
+            model.panelOpen = false
+            model.homeVisible = true
+        }
+    }
+
     if (model.settings.botScriptMode == BotScriptMode.OFF) {
         PageTitle("Bot is off", "Turn the ZEI bot on in System to farm automatically.")
         Button(onClick = { model.updateSettings(model.settings.copy(botScriptMode = BotScriptMode.NIX)) }) {
