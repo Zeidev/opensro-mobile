@@ -1630,6 +1630,8 @@ const UI = {
     this.resetArmedUntil = 0;
     Settings.profile = botProfile(null);
     Settings.saveProfile();
+    // Same reset dance as switching character: stop the bot and clear every module's cached state.
+    bus.emit('profile');
     UI.toast('All ZEI settings for this character were reset to defaults.', 'info', 5000);
     UI.draw();
   },
