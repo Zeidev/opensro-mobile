@@ -56,11 +56,13 @@ fun UpdateGate() {
     var dismissed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val version = runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty()
+        val pkg = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }.getOrNull()
+        val version = pkg?.versionName.orEmpty()
+        val installedAt = pkg?.lastUpdateTime ?: 0L
         currentVersion = version
-        update = withContext(Dispatchers.IO) { UpdateChecker.fetchLatest(version) }
+        update = withContext(Dispatchers.IO) { UpdateChecker.fetchLatest(version, installedAt) }
     }
 
     val info = update

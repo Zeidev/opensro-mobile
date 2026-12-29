@@ -20,22 +20,29 @@ data class UpdateInfo(
     val apkName: String,
     val sizeBytes: Long,
     val pageUrl: String,
+    val publishedAtMs: Long = 0L,
 )
 
 /** Reads the latest published release from GitHub and installs its APK. */
 object UpdateChecker {
     const val RELEASE_API = "https://api.github.com/repos/Zeidev/opensro-mobile/releases/latest"
+    private const val PUBLISH_SLACK_MS = 60_000L
 
-    fun fetchLatest(currentVersion: String): UpdateInfo? {
+    fun fetchLatest(currentVersion: String, installedAtMs: Long = 0L): UpdateInfo? {
         val body = runCatching { getText(RELEASE_API) }.getOrNull() ?: return null
-        return runCatching { parseRelease(body, currentVersion) }.getOrNull()
+        return runCatching { parseRelease(body, currentVersion, installedAtMs) }.getOrNull()
     }
 
-    internal fun parseRelease(json: String, currentVersion: String): UpdateInfo? {
+    internal fun parseRelease(json: String, currentVersion: String, installedAtMs: Long = 0L): UpdateInfo? {
         val o = JSONObject(json)
         val tag = o.optString("tag_name").trim()
         val version = versionFromTag(tag) ?: return null
-        if (!isNewer(version, currentVersion)) return null
+        val publishedAtMs = runCatching { java.time.Instant.parse(o.optString("published_at")).toEpochMilli() }
+            .getOrDefault(0L)
+        // Version numbering restarted at 1.0.1, so a release is also newer when it was published after this
+        // build was installed (semver alone would keep old 2.10.x installs from ever seeing 1.0.x).
+        val publishedAfterInstall = installedAtMs > 0L && publishedAtMs > installedAtMs + PUBLISH_SLACK_MS
+        if (!isNewer(version, currentVersion) && !(version != currentVersion && publishedAfterInstall)) return null
         var apkUrl = ""
         var apkName = ""
         var size = 0L
@@ -62,6 +69,7 @@ object UpdateChecker {
             apkName = apkName,
             sizeBytes = size,
             pageUrl = o.optString("html_url"),
+            publishedAtMs = publishedAtMs,
         )
     }
 
