@@ -150,6 +150,7 @@ class KeepAliveService : Service() {
             val gph = t.perHour(t.sessionGold)?.let { Format.compact(it) + "/h" } ?: "—"
             val kph = t.killsPerHour()?.let { "$it/h" } ?: "—"
             val targetLine = t.targetName.takeIf { it.isNotBlank() }?.let { "Target: $it\n" } ?: ""
+            val spotLine = spotText(t)?.let { "Hunting spot: $it\n" } ?: ""
             builder.setContentTitle(title)
                 .setContentText(stateLine)
                 .setSubText(listOfNotNull(where, t.sessionMs.takeIf { it > 0 }?.let { Format.duration(it) }).joinToString(" · "))
@@ -157,7 +158,7 @@ class KeepAliveService : Service() {
                     NotificationCompat.BigTextStyle().bigText(
                         "Where: $where\n" +
                             "State: ${t.stateText.ifBlank { status }}" + (hp?.let { " · $it" } ?: "") + "\n" +
-                            targetLine +
+                            targetLine + spotLine +
                             "Gold +${Format.compact(t.sessionGold)} ($gph) · Kills ${t.kills} ($kph)\n" +
                             "Items ${t.items} · SoX ${t.sox} · Deaths ${t.deaths} · Bag ${t.freeBag} free",
                     ),
@@ -171,13 +172,12 @@ class KeepAliveService : Service() {
 
     private fun locationText(t: BotTelemetry): String {
         val town = t.currentTown.trim()
-        val spot = t.spotSummary.trim().takeIf { it.isNotBlank() && !it.equals("No spot saved", ignoreCase = true) }
-        return when {
-            town.isNotBlank() && spot != null && !spot.startsWith(town, ignoreCase = true) -> "$town · $spot"
-            town.isNotBlank() -> town
-            spot != null -> spot
-            else -> "In the world"
-        }
+        return if (town.isNotBlank()) town else "In the field"
+    }
+
+    private fun spotText(t: BotTelemetry): String? {
+        val spot = t.spotSummary.trim()
+        return spot.takeIf { it.isNotBlank() && !it.equals("No spot saved", ignoreCase = true) }
     }
 
     private fun acquireWakeLock() {
@@ -186,7 +186,8 @@ class KeepAliveService : Service() {
             setReferenceCounted(false)
             wakeLock = this
         }
-        if (!lock.isHeld) runCatching { lock.acquire(WAKE_LOCK_MAX_MS) }
+        // Held for as long as the service runs: the bot must not sleep out after hours in the background.
+        if (!lock.isHeld) runCatching { lock.acquire() }
     }
 
     private fun releaseWakeLock() {
@@ -198,7 +199,6 @@ class KeepAliveService : Service() {
         private const val CHANNEL_ID = "opensro_keepalive"
         private const val NOTIFICATION_ID = 1150
         private const val NOTIFY_INTERVAL_MS = 5_000L
-        private const val WAKE_LOCK_MAX_MS = 12 * 60 * 60 * 1000L
         private const val ACTION_STOP = "com.opensro.mobile.ACTION_STOP_KEEP_ALIVE"
         private const val ACTION_TOGGLE_BOT = "com.opensro.mobile.ACTION_TOGGLE_BOT"
         private const val ACTION_GO_TOWN = "com.opensro.mobile.ACTION_GO_TOWN"

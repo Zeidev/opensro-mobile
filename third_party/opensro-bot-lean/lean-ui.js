@@ -73,6 +73,7 @@ const UI = {
   // Patch notes beside the panel, newest first. Plain text only; it never pauses the bot. Returns false before mount.
   showNotes(notes = RELEASE_NOTES, title = 'Patch notes') {
     if (!this.root || !notes.length) return false;
+    if (this.mobile) return false;
     const close = () => { this.notesBox.hidden = true; };
     const releases = notes.map(n => {
       const box = el('div', null, 'release'), list = el('ul');
@@ -98,6 +99,7 @@ const UI = {
   // onSeen runs when the player closes it (Join Discord, Not now or ×). Returns false before mount.
   showNews(onSeen) {
     if (!this.root) return false;
+    if (this.mobile) return false;
     if (this.newsBox && !this.newsBox.hidden) return true;
     const close = () => { this.newsBox.hidden = true; onSeen?.(); };
     const join = this.button('Join Discord', () => { W.open(DISCORD_URL, '_blank', 'noopener,noreferrer'); close(); });
@@ -319,7 +321,7 @@ const UI = {
     const host = el('div'); host.id = 'sro-bot-lean';
     // Mobile fork: inside the OpenSRO Mobile app the window is a touch-sized sheet (lean-mobile.css).
     this.mobile = W.__OPENSRO_MOBILE_BOT_LOADED__ === true;
-    if (this.mobile) { this.current = 'Auto'; this.mountFeed(); }
+    if (this.mobile) this.current = 'Auto';
     host.classList.toggle('mobile', this.mobile);
     document.documentElement.append(host);
     this.root = host.attachShadow({ mode: 'open' });
@@ -336,15 +338,16 @@ const UI = {
       W.open(DISCORD_URL, '_blank', 'noopener,noreferrer');
     });
     discord.className = 'discord'; discord.title = 'Updates, suggestions and bug reports';
-    const version = this.button(VERSION, () => this.showNotes());
-    version.className = 'version'; version.title = 'What’s new: patch notes';
-    const name = el('strong', 'NIX '); name.append(version);
+    const version = this.mobile ? el('span', VERSION, 'version') : this.button(VERSION, () => this.showNotes());
+    if (!this.mobile) { version.className = 'version'; version.title = 'What’s new: patch notes'; }
+    const name = el('strong', 'ZEI '); name.append(version);
     this.layoutButton = this.button('Wide', () => this.classic ? this.setClassic(false) : this.setWide(!this.wide));
     this.layoutButton.className = 'layout'; this.layoutButton.title = 'Switch between the wide and the compact window';
     this.classicButton = this.button('Classic', () => this.setClassic(true));
     this.classicButton.className = 'layout'; this.classicButton.title = 'Switch to the classic window: tabs and layout after SBot';
     header.classList.add('main-header');
-    header.append(name, RenderControl.button(), this.layoutButton, this.classicButton, discord, this.updateButton, fold);
+    if (this.mobile) header.append(name, RenderControl.button(), fold);
+    else header.append(name, RenderControl.button(), this.layoutButton, this.classicButton, discord, this.updateButton, fold);
     this.body = el('div', null, 'body'); this.status = el('div', 'Waiting for game…', 'status'); this.status.setAttribute('role', 'status');
     this.updateNote = el('div', '', 'update-note'); this.updateNote.hidden = true;
     Updates.render();
@@ -370,6 +373,7 @@ const UI = {
     this.body.append(this.makeMenubar(), this.updateNote, this.makeStrip(), this.status, this.waitNote, controls, this.nav, this.pane, this.makeSide(), this.feedback, this.makeLog());
     for (const corner of ['lu', 'mu', 'ru', 'ls', 'rs', 'ld', 'md', 'rd']) panel.append(el('div', null, 'frame ' + corner));
     panel.append(header, this.body); this.root.append(style, panel, this.makeOrb());
+    if (this.mobile) this.orb.hidden = false;
     this.panel = panel;
     this.tip = el('div', null, 'skill-tip'); this.tip.hidden = true; this.root.append(this.tip);
     // The panel's spot is remembered across reloads (global, like the minimised icon's).
@@ -558,7 +562,7 @@ const UI = {
     Icons.paint(orb, 'action\\icon_cha_auto_attack.ddj');
     let drag = null;
     orb.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
+      if (this.mobile || e.button !== 0) return;
       drag = { x: e.clientX, y: e.clientY, left: this.root.host.offsetLeft, top: this.root.host.offsetTop, moved: false };
       orb.setPointerCapture(e.pointerId);
     });
@@ -574,7 +578,11 @@ const UI = {
       drag = null;
     };
     orb.addEventListener('pointerup', done); orb.addEventListener('pointercancel', done);
-    orb.addEventListener('click', () => { if (this.orbDragged) { this.orbDragged = false; return; } this.minimise(false); });
+    orb.addEventListener('click', () => {
+      if (this.mobile) { this.minimise(!this.minimised); return; }
+      if (this.orbDragged) { this.orbDragged = false; return; }
+      this.minimise(false);
+    });
     orb.addEventListener('pointerenter', () => { if (this.orbAlert) setTimeout(() => { this.orbAlert = ''; this.updateOrb(); }, 2500); });
     return orb;
   },
@@ -603,6 +611,16 @@ const UI = {
     const host = this.root?.host;
     if (!host || !!this.minimised === on) return;
     this.minimised = on;
+    if (this.mobile) {
+      // Mobile fork: the top-right orb always stays on screen and opens or folds the bot menu.
+      host.classList.toggle('min', on);
+      this.panel.hidden = on;
+      this.orb.hidden = false;
+      if (this.tip) this.tip.hidden = true;
+      this.uiPrefs({ minimised: on });
+      this.updateOrb();
+      return;
+    }
     if (on) {
       const r = host.getBoundingClientRect();
       const saved = this.uiPrefs().orb;
@@ -622,7 +640,7 @@ const UI = {
     this.orbAlert = text; this.updateOrb();
   },
   updateOrb() {
-    if (!this.orb || !this.minimised) return;
+    if (!this.orb || (!this.mobile && !this.minimised)) return;
     const state = this.botState();
     if (state.dead && !this.orbWasDead && Hunt.running) this.alertOrb('Character died.');
     this.orbWasDead = state.dead;
@@ -742,10 +760,19 @@ const UI = {
     // Rebuilding the pane resets scrolling; keep the position when redrawing the same view.
     const view = [this.current, this.combatTab, this.rotationClass].join('|'), scroll = view === this.drawnView ? this.pane.scrollTop : 0;
     const viewChanged = view !== this.drawnView;
+    const bodyScroll = this.mobile ? this.body.scrollTop : 0;
     this.drawnView = view;
     this.refreshers = []; this.pane.replaceChildren();
     [...this.nav.children].forEach(b => b.setAttribute('aria-selected', String(b.textContent === this.current)));
-    if (this.mobile) this.nav.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Mobile fork: scroll only the tab row horizontally; scrollIntoView here also scrolled the whole sheet to the top.
+    if (this.mobile) {
+      const selected = this.nav.querySelector('[aria-selected=true]');
+      if (selected) {
+        const r = selected.getBoundingClientRect(), nr = this.nav.getBoundingClientRect();
+        if (r.left < nr.left) this.nav.scrollLeft -= nr.left - r.left + 8;
+        else if (r.right > nr.right) this.nav.scrollLeft += r.right - nr.right + 8;
+      }
+    }
     const H = () => Settings.profile.hunt, M = () => Settings.profile.macro, P = () => Settings.profile.potion, C = () => Restock.cfg();
     if (this.mobile && this.current === 'Auto') {
       this.drawAuto();
@@ -793,6 +820,7 @@ const UI = {
     // Mobile fork: the whole sheet scrolls (lean-mobile.css); a new page starts at its top, just under the pinned tabs.
     if (this.mobile && viewChanged && this.current === 'Auto') this.body.scrollTop = 0;
     else if (this.mobile && viewChanged) { const top = this.pane.offsetTop - this.nav.offsetHeight - 4; if (this.body.scrollTop > top) this.body.scrollTop = Math.max(0, top); }
+    else if (this.mobile) this.body.scrollTop = bodyScroll;
   },
   // ---- Classic layout: an SBot-style frame and tab order (opt-in, screens at least 900 px wide) ----
   // Each tab is a list of the page sections above (title = the heading it gets here); a tab only exists when we have
@@ -1436,8 +1464,8 @@ const UI = {
       host.append(this.group('Party',
         this.check('Auto-recruit', () => party().autoRecruit, v => { party().autoRecruit = v; Party.reset(); }),
         this.text('Party listing title', () => party().title, v => party().title = v),
-        this.number('Party minimum level', () => party().min, v => party().min = v, 1, 90),
-        this.number('Party maximum level', () => party().max, v => party().max = v, 1, 90),
+        this.number('Party minimum level', () => party().min, v => party().min = v, 1, PARTY_LEVEL_MAX),
+        this.number('Party maximum level', () => party().max, v => party().max = v, 1, PARTY_LEVEL_MAX),
         this.select('Party purpose', [[0, 'Hunting'], [1, 'Quest'], [2, 'Trade'], [3, 'Thief']], () => party().purpose, v => party().purpose = Number(v)),
         this.check('Share EXP in new parties', () => party().expShare, v => party().expShare = v),
         this.check('Share items in new parties', () => party().itemShare, v => party().itemShare = v),
@@ -1797,6 +1825,17 @@ const UI = {
     }
     Stats.sample(); Stats.render();
     Alchemy.refresh(); Setup.refresh(); Stall.refresh();
+    if (this.mobile && World.inWorld() && !this._iconsWarmed) {
+      // Mobile fork: start loading the learned skill icons right away, before the Skills page is opened.
+      this._iconsWarmed = true;
+      const seen = new Set();
+      for (const s of this.learnedSkills(true).concat(this.learnedSkills(false))) {
+        const path = Icons.iconPath(s.icon);
+        if (!path || seen.has(path)) continue;
+        seen.add(path);
+        Icons.url(path).catch(() => {});
+      }
+    }
     if (this.is('Combat', 'Buffs & imbue') && BuffGear.note) BuffGear.note.textContent = BuffGear.status();
     if (this.is('Combat', 'Buffs & imbue') && Spirit.note) Spirit.note.textContent = Spirit.status();
     Reports.render();

@@ -75,7 +75,7 @@ class RealGameActivity : ComponentActivity() {
             val ok = runCatching {
                 contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) } != null
             }.getOrDefault(false)
-            model.notify(if (ok) "NIX settings backed up." else "Couldn't write the backup file.")
+            model.notify(if (ok) "ZEI settings backed up." else "Couldn't write the backup file.")
         }
 
     private val importLauncher =

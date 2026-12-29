@@ -156,7 +156,7 @@ fun BootScreen(progress: Int, botVersion: String?) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                if (botVersion != null) "Loading game · NIX $botVersion ready" else "Loading game",
+                if (botVersion != null) "Loading game · ZEI $botVersion ready" else "Loading game",
                 style = MaterialTheme.typography.bodySmall,
                 color = SroColors.TextMuted,
             )

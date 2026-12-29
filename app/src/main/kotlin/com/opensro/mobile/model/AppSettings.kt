@@ -21,7 +21,7 @@ enum class BotScriptMode(
     val displayName: String,
 ) {
     OFF("Off"),
-    NIX("NIX Bot"),
+    NIX("ZEI Bot"),
 }
 
 /** Physical gamepad buttons that can be bound to a game/bot key. */

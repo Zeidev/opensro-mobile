@@ -38,9 +38,9 @@ skin += '\nconst LEAN_CSS = ' + __import__('json').dumps((base / 'lean-skin.css'
 # Mobile fork: touch-sized sheet styles, applied only inside the OpenSRO Mobile app (see lean-mobile.css).
 skin += '\nconst MOBILE_CSS = ' + __import__('json').dumps((base / 'lean-mobile.css').read_text(encoding='utf-8')) + ';'
 header = '''// ==UserScript==
-// @name         nixxane bot
+// @name         ZEI
 // @namespace    https://opensro.online/
-// @version      1.2.308
+// @version      0.1.1
 // @updateURL    https://raw.githubusercontent.com/nixxane/opensro-bot-lean/main/bot.lean.meta.js
 // @downloadURL  https://raw.githubusercontent.com/nixxane/opensro-bot-lean/main/bot.lean.user.js
 // @description  Combat, reliable looting, potions, restocking and walk-back in one compact panel.
@@ -61,7 +61,7 @@ if (W.__SRO_ASISTAN__ || W.__SRO_LEAN__) {
   console.warn('[NIX] Another SRO assistant is active. Disable it and reload to use NIX.');
   return;
 }
-const VERSION = '1.2.308';
+const VERSION = '0.1.1';
 const APP = { version: VERSION };
 Object.defineProperty(W, '__SRO_LEAN__', { value: APP });
 Object.defineProperty(W, '__SRO_ASISTAN__', { value: APP });
@@ -81,8 +81,10 @@ def release_notes():
         note = [line[2:] for line in lines[1:] if line.startswith('> ')]
         assert items and len(items) + len(note) == len(lines) - 1, path.name + ': every line after the title starts with "- " or "> "'
         releases.append({'version': path.stem, 'title': lines[0][2:], 'items': items, **({'note': ' '.join(note)} if note else {})})
+    # ZEI fork: versions start at 0.1.1; old upstream notes are not shown in this version.
+    releases = [r for r in releases if key(r['version']) <= key(version)]
     releases.sort(key=lambda r: key(r['version']), reverse=True)
-    assert releases and releases[0]['version'] == version, 'write notes/' + version + '.md before building'
+    assert any(r['version'] == version for r in releases), 'write notes/' + version + '.md before building'
     return 'const RELEASE_NOTES = ' + json.dumps(releases[:8], ensure_ascii=False) + ';'
 parts = [header, utils, (base / 'lean-settings.js').read_text(encoding='utf-8'), geometry,
          hook, display, world, commands, ticker, potion, attackable, combat, restock, hunt,

@@ -176,16 +176,16 @@ private fun BotPage(model: GameModel, host: PanelHost) {
     val haptics = rememberHaptics()
 
     if (model.settings.botScriptMode == BotScriptMode.OFF) {
-        PageTitle("Bot is off", "Turn the NIX bot on in System to farm automatically.")
+        PageTitle("Bot is off", "Turn the ZEI bot on in System to farm automatically.")
         Button(onClick = { model.updateSettings(model.settings.copy(botScriptMode = BotScriptMode.NIX)) }) {
-            Text("Turn on NIX")
+            Text("Turn on ZEI")
         }
         return
     }
 
     when {
         t == null || !t.botLoaded -> {
-            PageTitle("Waiting for the game", "NIX starts when the game page finishes loading.")
+            PageTitle("Waiting for the game", "ZEI starts when the game page finishes loading.")
             return
         }
         !t.inWorld -> {
@@ -315,15 +315,15 @@ private fun BotPage(model: GameModel, host: PanelHost) {
         }
     }
 
-    SettingsGroup("NIX") {
+    SettingsGroup("ZEI") {
         SwitchRow(
-            title = "Show NIX window",
-            subtitle = "Full NIX settings on top of the game. Hide it again when you're done.",
+            title = "Show ZEI window",
+            subtitle = "Full ZEI settings on top of the game. Hide it again when you're done.",
             checked = model.nixWindowVisible,
             onCheckedChange = { model.setNixWindow(it) },
         )
         GroupDivider()
-        ActionRow("Fold NIX window", "Same as F7") { model.sendHotkey(BotHotkeyAction.FOLD_F7) }
+        ActionRow("Fold ZEI window", "Same as F7") { model.sendHotkey(BotHotkeyAction.FOLD_F7) }
     }
 
     LlmCommanderGroup(model)
@@ -405,7 +405,7 @@ private fun GearReviewCard(message: String, model: GameModel) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Check your weapon first", style = MaterialTheme.typography.titleMedium, color = SroColors.GoldPrimary)
             Text(
-                message.ifBlank { "A buff weapon swap was interrupted. NIX won't hunt until your combat gear is confirmed." },
+                message.ifBlank { "A buff weapon swap was interrupted. ZEI won't hunt until your combat gear is confirmed." },
                 style = MaterialTheme.typography.bodyMedium,
                 color = SroColors.TextPrimary,
             )
@@ -422,7 +422,7 @@ private fun GearReviewCard(message: String, model: GameModel) {
 
 @Composable
 private fun BotProfileGroup(host: PanelHost) {
-    SettingsGroup("NIX profile") {
+    SettingsGroup("ZEI profile") {
         ActionRow("Back up settings", "Save hunt setup, routes and profiles to a file") { host.onExportProfile() }
         GroupDivider()
         ActionRow("Restore settings", "Load a backup file and reload the game") { host.onImportProfile() }
@@ -692,7 +692,7 @@ private fun ServerPage(model: GameModel) {
     }
 
     SettingsGroup("Page") {
-        ActionRow("Reload game", "NIX resumes hunting after the reload") { model.controller?.reload(); model.panelOpen = false }
+        ActionRow("Reload game", "ZEI resumes hunting after the reload") { model.controller?.reload(); model.panelOpen = false }
         GroupDivider()
         ActionRow("Clear web cache", "Frees space and fixes stale game files. You stay logged in.") {
             model.controller?.clearCache()
@@ -717,11 +717,11 @@ private fun SystemPage(model: GameModel) {
     LlmCommanderGroup(model)
 
     SettingsGroup("Bot") {
-        SwitchRow("NIX bot", "Bundled NIX ${BundledBot.version ?: ""} with Gold Farm. Turning this off reloads the game.", s.botScriptMode == BotScriptMode.NIX) { on ->
+        SwitchRow("ZEI bot", "Bundled ZEI ${BundledBot.version ?: ""} with Gold Farm. Turning this off reloads the game.", s.botScriptMode == BotScriptMode.NIX) { on ->
             model.updateSettings(s.copy(botScriptMode = if (on) BotScriptMode.NIX else BotScriptMode.OFF))
         }
         GroupDivider()
-        SwitchRow("Native bot panel", "Hide NIX's own window and use this panel instead", s.nativeBotPanel) {
+        SwitchRow("Native bot panel", "Hide ZEI's own window and use this panel instead", s.nativeBotPanel) {
             model.updateSettings(s.copy(nativeBotPanel = it))
         }
         GroupDivider()
@@ -729,7 +729,7 @@ private fun SystemPage(model: GameModel) {
             model.updateSettings(s.copy(autoRecover = it))
         }
         GroupDivider()
-        SwitchRow("Debugging access", "Lets a computer paired via USB or Wireless debugging read the game page and NIX's log", s.webDebugging) {
+        SwitchRow("Debugging access", "Lets a computer paired via USB or Wireless debugging read the game page and ZEI's log", s.webDebugging) {
             model.updateSettings(s.copy(webDebugging = it))
         }
     }

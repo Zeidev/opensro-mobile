@@ -520,7 +520,7 @@ class GameModel(
         c.evaluateJs(NixProfileBackup.importJs(entries)) { raw ->
             val r = NixProfileBackup.parseResult(raw)
             if (r.ok) {
-                notify("Restored ${r.count} NIX settings. Reloading…")
+                notify("Restored ${r.count} ZEI settings. Reloading…")
                 c.reload()
             } else {
                 notify(r.message.ifBlank { "Restore failed." })

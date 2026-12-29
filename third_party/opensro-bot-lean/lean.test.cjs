@@ -2136,6 +2136,13 @@ test('auto-recruit registers saved settings while hunting is stopped', () => {
   f.Controller.tick(); assert.equal(f.Hunt.running, false);
   assert.deepEqual(JSON.parse(JSON.stringify(f.commands[0])), { kind: 'party-match-register', registration: { party: 0, type: 1, purpose: 0, min: 20, max: 40, title: 'My party' } });
 });
+test('auto-recruit registers listings above level 90 up to level 100', () => {
+  const f = fixture(); assert.equal(f.Settings.profile.party.max, 100); recruiting(f);
+  Object.assign(f.Settings.profile.party, { min: 95, max: 100 }); f.Controller.tick();
+  assert.deepEqual([f.commands[0]?.registration.min, f.commands[0]?.registration.max], [95, 100]);
+  const g = fixture(); recruiting(g); g.Settings.profile.party.max = 101; g.Controller.tick();
+  assert.equal(g.commands.length, 0); assert.match(g.Party.message, /within 1-100/);
+});
 test('auto-recruit preserves existing listings and existing party sharing options', () => {
   const f = fixture(), m = recruiting(f); m.own = { id: 5, type: 0 };
   f.Controller.tick(); assert.equal(f.commands.length, 0);
@@ -10881,8 +10888,8 @@ async function updateTests() {
   }
   await check('updates compare numeric version components and ignore malformed versions', async () => {
     const f = fixture();
-    for (const v of ['9.9.9', '1.3.0', '2.0.0']) assert.equal(f.Updates.newer(v), true);
-    for (const v of ['1.2.9', '1.2.36', '1.1.999', 'bad', '1.2.35-beta', '1.2.999999999999999999999']) assert.equal(f.Updates.newer(v), false);
+    for (const v of ['9.9.9', '1.3.0', '2.0.0', '1.2.9', '1.2.36', '1.1.999']) assert.equal(f.Updates.newer(v), true);
+    for (const v of ['0.1.0', '0.0.999', 'bad', '0.1.1-beta', '0.1.999999999999999999999']) assert.equal(f.Updates.newer(v), false);
   });
   await check('updates pin metadata and user-initiated installer to the same trusted commit', async () => {
     const f = fixture(), calls = updater(f); f.UI.updateButton = {};
@@ -10895,7 +10902,7 @@ async function updateTests() {
     assert.equal(opened, undefined); f.Updates.open();
     assert.deepEqual(opened, [base + 'user.js', '_blank', 'noopener,noreferrer']);
     assert.equal(f.commands.length, 0); assert.equal(f.Hunt.running, false);
-    updater(f, '1.2.34'); await f.Updates.check(); assert.equal(f.Updates.latest, null); assert.equal(f.UI.updateButton.hidden, true);
+    updater(f, '0.0.9'); await f.Updates.check(); assert.equal(f.Updates.latest, null); assert.equal(f.UI.updateButton.hidden, true);
   });
   await check('an available update shows the headline of its patch notes as one line of plain text', async () => {
     const run = async (notes, ok = true) => {
