@@ -564,26 +564,36 @@ const UI = {
     const tip = el('div', null, 'orb-tip'); tip.append(this.orbState, this.orbDetail, this.orbVitals, el('em', 'Click or F6 to open · drag to move'));
     orb.append(el('span', 'nb', 'orb-mark'), el('i', null, 'orb-dot'), tip);
     Icons.paint(orb, 'action\\icon_cha_auto_attack.ddj');
-    let drag = null;
+    let drag = null, raf = 0, pending = null;
+    const flushOrb = () => {
+      raf = 0;
+      if (!pending) return;
+      if (this.mobile) this.moveOrb(pending.x, pending.y);
+      else this.placeOrb(pending.x, pending.y);
+      pending = null;
+    };
     orb.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       const at = orb.getBoundingClientRect();
       drag = { x: e.clientX, y: e.clientY, left: this.mobile ? at.left : this.root.host.offsetLeft, top: this.mobile ? at.top : this.root.host.offsetTop, moved: false };
-      orb.setPointerCapture(e.pointerId);
+      try { orb.setPointerCapture(e.pointerId); } catch (_) {}
+      if (this.mobile && e.cancelable) e.preventDefault();
     });
     orb.addEventListener('pointermove', e => {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-      if (drag.moved) {
-        if (this.mobile) this.moveOrb(drag.left + dx, drag.top + dy);
-        else this.placeOrb(drag.left + dx, drag.top + dy);
-      }
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      if (!drag.moved) return;
+      if (e.cancelable) e.preventDefault();
+      pending = { x: drag.left + dx, y: drag.top + dy };
+      if (!raf) raf = W.requestAnimationFrame(flushOrb);
     });
     const done = () => {
       if (!drag) return;
+      if (raf) { W.cancelAnimationFrame(raf); raf = 0; }
+      if (pending) flushOrb();
       if (drag.moved) {
-        this.orbDragged = true;
+        this.orbClickSuppressedUntil = Date.now() + 350;
         if (this.mobile) {
           const r = orb.getBoundingClientRect();
           this.uiPrefs({ orbPos: { x: Math.round(r.left), y: Math.round(r.top) } });
@@ -593,7 +603,7 @@ const UI = {
     };
     orb.addEventListener('pointerup', done); orb.addEventListener('pointercancel', done);
     orb.addEventListener('click', () => {
-      if (this.orbDragged) { this.orbDragged = false; return; }
+      if (Date.now() < (this.orbClickSuppressedUntil || 0)) return;
       this.minimise(this.mobile ? !this.minimised : false);
     });
     orb.addEventListener('pointerenter', () => { if (this.orbAlert) setTimeout(() => { this.orbAlert = ''; this.updateOrb(); }, 2500); });
