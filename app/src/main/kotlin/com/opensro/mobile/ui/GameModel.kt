@@ -371,6 +371,15 @@ class GameModel(
         controller?.tapTouch(x, y)
     }
 
+    /** Taps only while the player has no touch down, so a camera drag is never turned into a pinch. */
+    fun tapScreenWhenIdle(x: Float, y: Float) {
+        val c = controller ?: return
+        c.evaluateJs(SroInputBridge.ACTIVE_TOUCH_COUNT_JS) { raw ->
+            val active = raw?.trim()?.trim('"')?.toIntOrNull() ?: 0
+            if (active == 0) c.tapTouch(x, y)
+        }
+    }
+
     fun sendHotkey(action: BotHotkeyAction) {
         controller?.sendBotHotkey(action)
     }

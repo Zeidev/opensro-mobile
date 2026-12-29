@@ -53,7 +53,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private const val CRASH_WINDOW_MS = 10 * 60_000L
-private const val JOYSTICK_TAP_INTERVAL_MS = 550L
+private const val JOYSTICK_TAP_INTERVAL_MS = 650L
 private const val MAX_AUTO_RESTARTS = 3
 private val RETRY_DELAYS_S = listOf(5, 10, 20, 40, 60)
 
@@ -313,13 +313,18 @@ fun GameScreen(
                 val w = constraints.maxWidth.toFloat()
                 val h = constraints.maxHeight.toFloat()
                 val len = kotlin.math.hypot(jx.toDouble(), jy.toDouble()).toFloat().coerceAtLeast(0.001f)
+                var nx = jx / len
+                val ny = jy / len
                 val reach = minOf(w, h) * 0.24f
-                val marginX = w * 0.18f
-                val marginY = h * 0.18f
-                val tx = (w / 2f + jx / len * reach).coerceIn(marginX, w - marginX)
-                val ty = (h / 2f + jy / len * reach).coerceIn(marginY, h - marginY)
+                val marginX = w * 0.16f
+                val marginY = h * 0.16f
+                // A straight-down drag lands on the character or the bottom HUD; nudge it aside to reach the ground behind.
+                if (ny > 0.35f && kotlin.math.abs(nx) < 0.35f) nx = 0.35f
+                val verticalReach = if (ny > 0f) reach * 0.8f else reach
+                val tx = (w / 2f + nx * reach).coerceIn(marginX, w - marginX)
+                val ty = (h / 2f + ny * verticalReach).coerceIn(marginY, h - marginY)
                 while (true) {
-                    model.tapScreen(tx, ty)
+                    model.tapScreenWhenIdle(tx, ty)
                     delay(JOYSTICK_TAP_INTERVAL_MS)
                 }
             }
