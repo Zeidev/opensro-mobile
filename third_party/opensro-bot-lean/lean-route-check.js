@@ -17,6 +17,7 @@ const CHECK_ROUNDS = 60;        // corridors tried before giving up
 const CHECK_MS = 150000;        // whole check
 const CHECK_REGIONS = 6;        // regions kept in memory
 const CHECK_LOAD_MS = 30000;
+const CHECK_GOOD_MS = 24 * 60 * 60 * 1000; // mobile fork: how long a checked corridor edge stays approved
 
 const RouteCheck = {
   worker: null, queue: Promise.resolve(), regions: new Map(), message: '', locating: null,
@@ -80,12 +81,26 @@ const RouteCheck = {
   },
   // Every edge of the corridor from start to goal walks, or false when no corridor does; null when the check could
   // not run. Bans stay for the area.
+  // Mobile fork: edges that walked are remembered across page reloads and app restarts, tied to the navdata set
+  // and expiring after a day so a changed game map is checked again.
+  goodsKey(area) { return 'routeGood:' + (typeof Route !== 'undefined' && Route.base ? Route.base : '') + ':' + area; },
+  loadGood(area) {
+    const saved = Store.get(this.goodsKey(area), null);
+    if (!saved || !Array.isArray(saved.edges) || !(Number(saved.expires) > Date.now())) return null;
+    return new Set(saved.edges.filter(edge => typeof edge === 'string'));
+  },
+  saveGood(area, walks) {
+    const edges = [...walks].slice(-1500);
+    Store.set(this.goodsKey(area), { expires: Date.now() + CHECK_GOOD_MS, edges });
+  },
   async verify(area, graph, start, goal) {
     if (!await this.locate()) {
       Log.warn('Route check (beta): the game\'s asset loader was not found, so the route data is walked unchecked.');
       return null;
     }
-    const walks = this.good.get(area) || new Set(), deadline = now() + CHECK_MS, before = Route.bans(area).size / 2;
+    const walks = this.good.get(area) || this.loadGood(area) || new Set();
+    const sizeBefore = walks.size;
+    const deadline = now() + CHECK_MS, before = Route.bans(area).size / 2;
     this.good.set(area, walks);
     let unknown = 0, result = false;
     try {
@@ -110,6 +125,7 @@ const RouteCheck = {
       return result;
     } finally {
       this.message = '';
+      if (walks.size !== sizeBefore) this.saveGood(area, walks);
       // Mobile fork: keep the collision worker and the loaded regions warm between walks. Releasing them after every
       // check made each walk start (and every restart after an interruption) reload region collision: 5-6 s standing
       // still on a phone. They are freed after two quiet minutes instead (CHECK_REGIONS still caps the regions kept).
