@@ -75,7 +75,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             botScriptMode = botMode,
             showQuickHotbar = prefs.getBoolean(KEY_SHOW_HOTBAR, false),
             showSideShortcuts = prefs.getBoolean(KEY_SHOW_SHORTCUTS, false),
-            showJoystick = prefs.getBoolean(KEY_SHOW_JOYSTICK, false),
+            showJoystick = prefs.getBoolean(KEY_SHOW_JOYSTICK, true),
             overlayOpacity = prefs.getFloat(KEY_OVERLAY_OPACITY, 0.72f).coerceIn(0.30f, 1.0f),
             backSendsEscape = prefs.getBoolean(KEY_BACK_SENDS_ESCAPE, true),
             showStatusPill = prefs.getBoolean(KEY_STATUS_PILL, true),
