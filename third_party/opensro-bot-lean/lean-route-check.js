@@ -18,6 +18,8 @@ const CHECK_MS = 150000;        // whole check
 const CHECK_REGIONS = 6;        // regions kept in memory
 const CHECK_LOAD_MS = 30000;
 const CHECK_GOOD_MS = 24 * 60 * 60 * 1000; // mobile fork: how long a checked corridor edge stays approved
+const CHECK_GOOD_MAX = 2000;     // mobile fork: edges kept per area and in total
+const CHECK_GOOD_TOTAL = 6000;
 
 const RouteCheck = {
   worker: null, queue: Promise.resolve(), regions: new Map(), message: '', locating: null,
@@ -89,15 +91,37 @@ const RouteCheck = {
     if (!saved || !Array.isArray(saved.edges) || !(Number(saved.expires) > Date.now())) return null;
     return new Set(saved.edges.filter(edge => typeof edge === 'string'));
   },
+  pruneGood() {
+    const nowMs = Date.now();
+    for (const key of Store.keys()) {
+      if (!key.startsWith('routeGood:')) continue;
+      const saved = Store.get(key, null);
+      if (!saved || !Array.isArray(saved.edges) || !(Number(saved.expires) > nowMs)) Store.remove(key);
+    }
+  },
   saveGood(area, walks) {
-    const edges = [...walks].slice(-1500);
-    Store.set(this.goodsKey(area), { expires: Date.now() + CHECK_GOOD_MS, edges });
+    const nowMs = Date.now();
+    this.pruneGood();
+    let total = 0;
+    const ownKey = this.goodsKey(area);
+    for (const key of Store.keys()) {
+      if (!key.startsWith('routeGood:')) continue;
+      const saved = Store.get(key, null);
+      if (saved && Array.isArray(saved.edges)) total += saved.edges.length;
+    }
+    const own = Store.get(ownKey, null);
+    const ownCount = own && Array.isArray(own.edges) ? own.edges.length : 0;
+    const budget = Math.max(0, CHECK_GOOD_TOTAL - (total - ownCount));
+    let edges = [...walks].slice(-Math.min(CHECK_GOOD_MAX, budget));
+    if (!edges.length) { Store.remove(ownKey); return; }
+    Store.set(ownKey, { expires: nowMs + CHECK_GOOD_MS, edges });
   },
   async verify(area, graph, start, goal) {
     if (!await this.locate()) {
       Log.warn('Route check (beta): the game\'s asset loader was not found, so the route data is walked unchecked.');
       return null;
     }
+    this.pruneGood();
     const walks = this.good.get(area) || this.loadGood(area) || new Set();
     const sizeBefore = walks.size;
     const deadline = now() + CHECK_MS, before = Route.bans(area).size / 2;
