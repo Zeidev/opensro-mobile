@@ -103,6 +103,8 @@ jobs:
           ./gradlew assembleRelease --no-daemon
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           cp "$APK" "OpenSro-M-${VERSION}.apk"
+          HASH=$(sha256sum "OpenSro-M-${VERSION}.apk" | cut -d' ' -f1)
+          printf '\nSHA256: %s\n' "$HASH" >> release-notes.md
           ls -la OpenSro-M-*.apk
       - name: Push tag
         env:

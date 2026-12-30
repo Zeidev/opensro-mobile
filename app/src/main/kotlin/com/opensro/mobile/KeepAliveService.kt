@@ -31,6 +31,8 @@ class KeepAliveService : Service() {
     private var listening = false
 
     private val telemetryListener: (BotTelemetry?) -> Unit = { t ->
+        // Hold the CPU awake only while the bot is actually running; a stopped bot must not drain the battery.
+        syncWakeLock(t?.running == true)
         val now = SystemClock.elapsedRealtime()
         // Refresh at most every 5 s, but immediately when the bot starts/stops or enters/leaves the world.
         val key = "${t?.running}:${t?.inWorld}"
@@ -69,12 +71,13 @@ class KeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        acquireWakeLock()
         if (!listening) {
             listening = true
             GameSession.addListener(telemetryListener)
         }
-        return START_STICKY
+        // Not sticky: if the process dies while backgrounded there is no game to keep alive, so the service
+        // must not restart a misleading notification (and hold the CPU awake) with no activity behind it.
+        return START_NOT_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -180,6 +183,10 @@ class KeepAliveService : Service() {
     private fun spotText(t: BotTelemetry): String? {
         val spot = t.spotSummary.trim()
         return spot.takeIf { it.isNotBlank() && !it.equals("No spot saved", ignoreCase = true) }
+    }
+
+    private fun syncWakeLock(active: Boolean) {
+        if (active) acquireWakeLock() else releaseWakeLock()
     }
 
     private fun acquireWakeLock() {

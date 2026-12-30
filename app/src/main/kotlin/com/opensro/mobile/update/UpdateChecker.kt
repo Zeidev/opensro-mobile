@@ -21,6 +21,8 @@ data class UpdateInfo(
     val sizeBytes: Long,
     val pageUrl: String,
     val publishedAtMs: Long = 0L,
+    /** Expected SHA-256 of the APK, from the GitHub asset digest or a SHA256 line in the release notes. */
+    val digest: String = "",
 )
 
 /** Reads the latest published release from GitHub and installs its APK. */
@@ -46,6 +48,7 @@ object UpdateChecker {
         var apkUrl = ""
         var apkName = ""
         var size = 0L
+        var assetDigest = ""
         val assets = o.optJSONArray("assets")
         if (assets != null) {
             for (i in 0 until assets.length()) {
@@ -57,19 +60,22 @@ object UpdateChecker {
                 apkUrl = url
                 apkName = name
                 size = a.optLong("size")
+                assetDigest = a.optString("digest")
                 break
             }
         }
         if (apkUrl.isBlank()) return null
+        val notes = o.optString("body").trim()
         return UpdateInfo(
             version = version,
             tag = tag,
-            notes = o.optString("body").trim(),
+            notes = notes,
             apkUrl = apkUrl,
             apkName = apkName,
             sizeBytes = size,
             pageUrl = o.optString("html_url"),
             publishedAtMs = publishedAtMs,
+            digest = extractDigest(assetDigest, notes),
         )
     }
 
@@ -112,6 +118,26 @@ object UpdateChecker {
         }
     }
 
+    private fun extractDigest(assetDigest: String, notes: String): String {
+        val digest = assetDigest.trim().lowercase()
+        if (digest.startsWith("sha256:")) return digest.removePrefix("sha256:").trim()
+        val match = Regex("(?i)SHA256:\\s*([a-f0-9]{64})").find(notes) ?: return ""
+        return match.groupValues[1].lowercase()
+    }
+
+    private fun sha256(file: File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                md.update(buffer, 0, read)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
     fun downloadApk(context: Context, info: UpdateInfo): File {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val target = File(dir, info.apkName.ifBlank { "update.apk" })
@@ -128,6 +154,13 @@ object UpdateChecker {
             }
         } finally {
             conn.disconnect()
+        }
+        if (info.digest.isNotBlank()) {
+            val actual = sha256(target)
+            if (!actual.equals(info.digest, ignoreCase = true)) {
+                target.delete()
+                throw IOException("Update checksum mismatch; the download was discarded.")
+            }
         }
         return target
     }

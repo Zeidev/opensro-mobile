@@ -27,6 +27,9 @@ class UpdateCheckerTest {
         assertNull(UpdateChecker.parseRelease(json, "2.11.0"))
         assertNull(UpdateChecker.parseRelease("""{"tag_name":"v2.11.0","assets":[]}""", "2.10.7"))
         assertEquals("2.11.0", UpdateChecker.versionFromTag("v2.11.0"))
+        val hashed =
+            """{"tag_name":"v2.11.0","body":"Notes\nSHA256: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","assets":[{"name":"app-release.apk","browser_download_url":"https://example.com/app-release.apk","size":123}]}"""
+        assertEquals("a".repeat(64), UpdateChecker.parseRelease(hashed, "2.10.7")?.digest)
     }
 
     @Test
