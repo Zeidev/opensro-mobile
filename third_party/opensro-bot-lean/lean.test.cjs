@@ -1447,6 +1447,7 @@ test('walk-back follows a navdata route and starts hunting on arrival', async ()
   f.World.gp.pose = { ...from }; f.Settings.profile.hunt.center = { ...to };
   f.Navigation.install(navWindow(from.regionId));
   f.WalkBack.start(true);
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(f.WalkBack.active.source, 'navdata');
   assert.match(f.WalkBack.status(), /waypoint 1\//);
   let scene = from.regionId;
@@ -1560,6 +1561,7 @@ test('a stuck navdata route skips two unreachable points, re-plans once, then ha
   f.World.gp.pose = { ...from }; f.Settings.profile.hunt.center = { ...to };
   f.Navigation.install(navWindow(from.regionId));
   f.WalkBack.start(true);
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(f.WalkBack.active.source, 'navdata');
   f.Navigation.next = () => ({ error: 'No walkable route found through the loaded collision map.' });
   f.WalkBack.tick();                                // consume the start waypoint
@@ -1568,11 +1570,13 @@ test('a stuck navdata route skips two unreachable points, re-plans once, then ha
   f.advance(1000); f.WalkBack.tick();               // and the next one
   assert.equal(f.WalkBack.active.index, index + 2); assert.equal(f.WalkBack.active.navReplans, 0);
   f.advance(1000); f.WalkBack.tick();               // a third in a row re-plans
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(f.WalkBack.active.source, 'navdata'); assert.equal(f.WalkBack.active.navReplans, 1);
   assert.equal(f.WalkBack.active.skips, 0, 'a new corridor may skip again');
-  f.Route.plan = () => null;
+  f.Route.planAsync = () => Promise.resolve(null);
   f.advance(21000); f.WalkBack.tick();               // the re-planned start is at the current pose
   f.advance(21000); f.WalkBack.tick();               // no progress now, so the leg fallback takes over
+  await new Promise(resolve => setTimeout(resolve, 0));
   assert.ok(f.WalkBack.active); assert.equal(f.WalkBack.active.source, 'legs', 'the leg fallback takes over');
 });
 test('Stop all cancels a walk while route data is still loading', () => {

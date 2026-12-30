@@ -85,8 +85,8 @@ const WalkBack = {
     if (!navWorth) return this.useLegs();
     // With the game's asset worker the corridor is checked against the real collision first (lean-route-check.js).
     const check = RouteCheck.available();
-    let planned = null;
-    if (!check) { try { planned = Route.plan(pose, dest); } catch { planned = null; } }
+    // Always plan asynchronously: a long A* search must not hold the game view while a walk starts.
+    const planned = null;
     if (planned) { if (this.ferry(planned)) return; return this.useNav(planned, pose); }
     const a = this.active, token = {};
     a.plan = { at: now(), token, limit: check ? CHECK_MS + 5000 : WALK_PLAN_MS };
@@ -194,13 +194,16 @@ const WalkBack = {
     const a = this.active;
     if (!a || a.source !== 'navdata' || a.navReplans >= 2) return false;
     a.navReplans++;
-    let route = null;
-    try { route = Route.plan(pose, a.destination); } catch { return false; }
-    if (!route?.points?.length) return false;
-    a.route = [...route.points.map(p => ({ ...p })), { ...a.destination }];
-    a.index = 0; a.skips = 0; a.travel = null; a.leg = null; a.legTries = 0;
-    a.progressAt = now(); a.lastPose = { ...pose }; a.best = dist2D(pose, a.destination); a.bestAt = now();
-    Log.info('Route: re-planned from the current position with ' + route.points.length + ' waypoints.');
+    const token = {};
+    a.plan = { at: now(), token, limit: WALK_PLAN_MS };
+    a.source = 'planning';
+    Route.checked(pose, a.destination).then(next => {
+      if (this.active !== a || a.plan?.token !== token) return;
+      if (next?.points?.length) this.useNav(next, World.pose());
+      else { a.plan = null; this.useLegs(); }
+    }, () => {
+      if (this.active === a && a.plan?.token === token) { a.plan = null; this.useLegs(); }
+    });
     return true;
   },
   // Plain progress for the status strip, the compact status line and diagnostics.
