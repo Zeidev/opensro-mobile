@@ -6451,6 +6451,68 @@ const Route = {
     }
     return null;
   },
+  // Mobile fork: the same A* as astar(), but it yields to the page every few milliseconds so a long corridor
+  // search cannot freeze the game view or the bot's ticks. Used by the async route checking flow.
+  async astarAsync(graph, start, goal, banned = null, budgetMs = 8) {
+    const count = graph.count, score = new Float64Array(count).fill(Infinity), came = new Int32Array(count).fill(-1);
+    const closed = new Uint8Array(count), heap = [];
+    const h = i => Math.hypot(graph.x[i] - graph.x[goal], graph.z[i] - graph.z[goal]);
+    const push = (node, f) => {
+      heap.push({ node, f });
+      let i = heap.length - 1;
+      while (i) {
+        const parent = (i - 1) >> 1;
+        if (heap[parent].f <= heap[i].f) break;
+        [heap[parent], heap[i]] = [heap[i], heap[parent]];
+        i = parent;
+      }
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const left = i * 2 + 1, right = left + 1;
+          let next = i;
+          if (left < heap.length && heap[left].f < heap[next].f) next = left;
+          if (right < heap.length && heap[right].f < heap[next].f) next = right;
+          if (next === i) break;
+          [heap[i], heap[next]] = [heap[next], heap[i]];
+          i = next;
+        }
+      }
+      return top.node;
+    };
+    score[start] = 0;
+    push(start, h(start));
+    let visited = 0, sliceAt = performance.now();
+    while (heap.length && visited < ROUTE_VISITED) {
+      const node = pop();
+      if (closed[node]) continue;
+      closed[node] = 1;
+      visited++;
+      if (node === goal) {
+        const path = [];
+        for (let at = goal; at >= 0; at = came[at]) path.push(at);
+        path.reverse();
+        return path;
+      }
+      for (let k = graph.offsets[node]; k < graph.offsets[node + 1]; k++) {
+        const next = graph.neighbours[k];
+        if (closed[next] || banned?.has(node + '>' + next)) continue;
+        const step = Math.hypot(graph.x[next] - graph.x[node], graph.z[next] - graph.z[node]) +
+          Math.min(Math.abs(graph.y[next] - graph.y[node]), 200) * .25;
+        const value = score[node] + step;
+        if (value < score[next]) { score[next] = value; came[next] = node; push(next, value + h(next)); }
+      }
+      if (performance.now() - sliceAt > budgetMs) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        sliceAt = performance.now();
+      }
+    }
+    return null;
+  },
   // Walking distance through a loaded route area from one point to any other point in it: a function of the other point
   // that gives the distance, Infinity when no path joins them (or the point has no route node near it although the area's
   // box holds it: then it lies across a river or a cliff from this area's walkable ground), or null when the point is
@@ -6537,7 +6599,7 @@ const Route = {
       const start = this.nearest(graph, here.x, here.z), end = this.nearest(graph, there.x, there.z);
       if (start && end && start.node !== end.node) checked = await RouteCheck.verify(meta.name, graph, start.node, end.node) !== null;
     }
-    const plan = this.plan(from, to);
+    const plan = await this.planAsync(from, to);
     if (!plan && checked) this.message = 'No corridor in the route data walks on the game map.';
     return plan;
   },
@@ -6555,6 +6617,26 @@ const Route = {
     if (!start || !end) { this.message = 'No route node near the character or the hunting spot.'; return null; }
     if (start.node === end.node) return null;
     const path = this.astar(graph, start.node, end.node, this.banned.get(a.name));
+    if (!path) { this.message = 'No walkable path in the route data.'; return null; }
+    const thinned = this.thin(graph, path, from.y);
+    if (!thinned.points.length) return null;
+    return { source: 'navdata', area: a.name, points: thinned.points, length: thinned.length,
+      nodes: path.length, snap: Math.max(start.distance, end.distance) };
+  },
+  // Mobile fork: plan() without blocking the page while the corridor A* search runs.
+  async planAsync(from, to) {
+    this.message = '';
+    if (!from || !to || ((from.regionId | to.regionId) & DUNGEON)) return null;
+    const a = this.commonArea(from, to);
+    if (!a) { this.message = 'No route data covers both the character and the hunting spot.'; return null; }
+    const first = this.cache.get(a.name);
+    if (!first) return null;
+    const graph = this.graph(first);
+    const here = this.absolute(from), there = this.absolute(to);
+    const start = this.nearest(graph, here.x, here.z), end = this.nearest(graph, there.x, there.z);
+    if (!start || !end) { this.message = 'No route node near the character or the hunting spot.'; return null; }
+    if (start.node === end.node) return null;
+    const path = await this.astarAsync(graph, start.node, end.node, this.banned.get(a.name));
     if (!path) { this.message = 'No walkable path in the route data.'; return null; }
     const thinned = this.thin(graph, path, from.y);
     if (!thinned.points.length) return null;
@@ -6695,7 +6777,7 @@ const RouteCheck = {
     let unknown = 0, result = false;
     try {
       for (let round = 0; round < CHECK_ROUNDS && now() < deadline; round++) {
-        const path = Route.astar(graph, start, goal, Route.bans(area));
+        const path = await Route.astarAsync(graph, start, goal, Route.bans(area));
         if (!path) break;
         let blocked = false;
         for (let i = 0; i + 1 < path.length && now() < deadline; i++) {

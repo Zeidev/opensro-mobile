@@ -129,7 +129,7 @@ const RouteCheck = {
     let unknown = 0, result = false;
     try {
       for (let round = 0; round < CHECK_ROUNDS && now() < deadline; round++) {
-        const path = Route.astar(graph, start, goal, Route.bans(area));
+        const path = await Route.astarAsync(graph, start, goal, Route.bans(area));
         if (!path) break;
         let blocked = false;
         for (let i = 0; i + 1 < path.length && now() < deadline; i++) {
