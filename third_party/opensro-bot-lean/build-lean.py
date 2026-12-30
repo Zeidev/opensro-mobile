@@ -170,7 +170,9 @@ output = english_only(output)
 left = leftovers(output)
 assert not left, 'Turkish text left in the bot: ' + repr(left[:5])
 # The Turkish dictionary is added after the English-only pass on purpose.
-i18n_source = (base / 'lean-i18n.js').read_text(encoding='utf-8') + '\n' + (base / 'lean-i18n-tr.js').read_text(encoding='utf-8')
+i18n_source = ((base / 'lean-i18n.js').read_text(encoding='utf-8') + '\n'
+               + (base / 'lean-i18n-tr.js').read_text(encoding='utf-8') + '\n'
+               + 'I18N.addTranslations(' + (base / 'lean-i18n-tr2.json').read_text(encoding='utf-8') + ');\n')
 output = output.replace('/*__LEAN_I18N__*/', i18n_source)
 (base / 'bot.lean.user.js').write_text(output, encoding='utf-8', newline='\n')
 (base / 'bot.lean.meta.js').write_text(header[:header.index('// ==/UserScript==') + len('// ==/UserScript==')] + '\n', encoding='utf-8', newline='\n')
