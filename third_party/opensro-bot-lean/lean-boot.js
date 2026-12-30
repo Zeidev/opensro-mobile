@@ -89,8 +89,25 @@ function boot() {
       else UI.body.hidden = !UI.body.hidden;
     }
   }, true);
-  Ticker.start(() => Controller.tick(), 100);
-  setInterval(() => { Wardrobe.tick(); Reporter.tick(); Live.tick(); UI.update(); }, 500);
+  // One broken update must not stop the other periodic work (or the panel refresh) for good.
+  const safeTick = (name, fn) => {
+    try { fn(); }
+    catch (e) {
+      const at = now();
+      if (at - (safeTick.last[name] || -Infinity) > 5000) {
+        safeTick.last[name] = at;
+        Log.error(name + ' update failed: ' + (e?.message || e));
+      }
+    }
+  };
+  safeTick.last = {};
+  Ticker.start(() => safeTick('Controller', () => Controller.tick()), 100);
+  setInterval(() => {
+    safeTick('Wardrobe', () => Wardrobe.tick());
+    safeTick('Reporter', () => Reporter.tick());
+    safeTick('Live', () => Live.tick());
+    safeTick('Panel', () => UI.update());
+  }, 500);
   // Not on W.SROLean: the hub address and code must not be reachable from page scripts.
   Live.startTimer();
   Live.begin();

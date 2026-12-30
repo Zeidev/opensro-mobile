@@ -9,6 +9,7 @@ const ROUTE_REACH_SNAP = 3000; // the same for reach(): a hunting spot can sit i
 const ROUTE_SPACING = 150;    // thinned waypoint spacing
 const ROUTE_SEGMENT = 450;    // never skip a longer gap, so local A* stays cheap
 const ROUTE_VISITED = 150000;
+const ROUTE_CACHE_AREAS = 4;   // loaded route graphs kept in memory (oldest dropped first)
 
 const Route = {
   areas: W.__OPENSRO_NAVDATA_ALT__ === true && typeof NAVDATA_ALT_AREAS !== 'undefined' ? NAVDATA_ALT_AREAS : (typeof NAVDATA_AREAS !== 'undefined' ? NAVDATA_AREAS : []),
@@ -78,6 +79,7 @@ const Route = {
       try { area = this.decode(buffer, meta); }
       catch (e) { await this.drop(key); throw e; }
       this.cache.set(name, area);
+      while (this.cache.size > ROUTE_CACHE_AREAS) this.cache.delete(this.cache.keys().next().value);
       return area;
     })();
     this.loading.set(name, job);

@@ -6218,6 +6218,7 @@ const ROUTE_REACH_SNAP = 3000; // the same for reach(): a hunting spot can sit i
 const ROUTE_SPACING = 150;    // thinned waypoint spacing
 const ROUTE_SEGMENT = 450;    // never skip a longer gap, so local A* stays cheap
 const ROUTE_VISITED = 150000;
+const ROUTE_CACHE_AREAS = 4;   // loaded route graphs kept in memory (oldest dropped first)
 
 const Route = {
   areas: W.__OPENSRO_NAVDATA_ALT__ === true && typeof NAVDATA_ALT_AREAS !== 'undefined' ? NAVDATA_ALT_AREAS : (typeof NAVDATA_AREAS !== 'undefined' ? NAVDATA_AREAS : []),
@@ -6287,6 +6288,7 @@ const Route = {
       try { area = this.decode(buffer, meta); }
       catch (e) { await this.drop(key); throw e; }
       this.cache.set(name, area);
+      while (this.cache.size > ROUTE_CACHE_AREAS) this.cache.delete(this.cache.keys().next().value);
       return area;
     })();
     this.loading.set(name, job);
@@ -21054,6 +21056,9 @@ const I18N = {
   root: null,
   observer: null,
   busy: false,
+  cache: new Map(),
+  pending: [],
+  raf: 0,
   tr: {
     // Navigation and main controls
     'Auto': 'Otomatik', 'Setup': 'Kurulum', 'Map': 'Harita', 'Combat': 'Savaş', 'Party': 'Parti',
@@ -21162,6 +21167,7 @@ const I18N = {
   ],
   addTranslations(map) {
     Object.assign(this.tr, map || {});
+    this.cache.clear();
   },
   load() {
     try { this.lang = Store.get('uiLang', 'auto') || 'auto'; } catch (_) { this.lang = 'auto'; }
@@ -21175,11 +21181,13 @@ const I18N = {
   },
   set(lang) {
     this.lang = ['auto', 'tr', 'en'].includes(lang) ? lang : 'auto';
+    this.cache.clear();
     try { Store.set('uiLang', this.lang); } catch (_) {}
   },
   // Translate one string; exact matches first, then the phrase rules for status lines with numbers in them.
   t(text) {
     if (!this.active() || typeof text !== 'string' || !text) return text;
+    if (this.cache.has(text)) return this.cache.get(text);
     const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0], core = text.trim();
     if (!core) return text;
     let out = this.tr[core] ?? core;
@@ -21188,7 +21196,10 @@ const I18N = {
         if (pattern.test(out)) { out = out.replace(pattern, replacement); break; }
       }
     }
-    return out === core ? text : lead + out + trail;
+    const result = out === core ? text : lead + out + trail;
+    if (this.cache.size > 4000) this.cache.clear();
+    this.cache.set(text, result);
+    return result;
   },
   skip(node) {
     const parent = node.parentElement;
@@ -21219,23 +21230,32 @@ const I18N = {
     if (this.observer) this.observer.disconnect();
     const Observer = W.MutationObserver || MutationObserver;
     if (!Observer) return;
-    this.observer = new Observer(mutations => {
-      if (this.busy) return;
-      for (const m of mutations) {
-        if (m.type === 'characterData') {
-          const next = this.t(m.target.nodeValue);
-          if (next !== m.target.nodeValue) { this.busy = true; m.target.nodeValue = next; this.busy = false; }
-        } else {
-          for (const added of m.addedNodes) {
-            if (added.nodeType === 3) {
-              const next = this.t(added.nodeValue);
-              if (next !== added.nodeValue) { this.busy = true; added.nodeValue = next; this.busy = false; }
-            } else if (added.nodeType === 1) this.walk(added);
-          }
+    this.pending = [];
+    this.observer = new Observer(mutations => this.schedule(mutations));
+    this.observer.observe(root, { childList: true, subtree: true, characterData: true });
+  },
+  // Batch mutations into one pass per animation frame instead of translating every characterData write.
+  schedule(mutations) {
+    for (const m of mutations) this.pending.push(m);
+    if (this.raf) return;
+    const run = () => { this.raf = 0; const list = this.pending; this.pending = []; this.process(list); };
+    this.raf = (W.requestAnimationFrame ? W.requestAnimationFrame(run) : setTimeout(run, 16));
+  },
+  process(mutations) {
+    if (this.busy) return;
+    for (const m of mutations) {
+      if (m.type === 'characterData') {
+        const next = this.t(m.target.nodeValue);
+        if (next !== m.target.nodeValue) { this.busy = true; m.target.nodeValue = next; this.busy = false; }
+      } else {
+        for (const added of m.addedNodes) {
+          if (added.nodeType === 3) {
+            const next = this.t(added.nodeValue);
+            if (next !== added.nodeValue) { this.busy = true; added.nodeValue = next; this.busy = false; }
+          } else if (added.nodeType === 1) this.walk(added);
         }
       }
-    });
-    this.observer.observe(root, { childList: true, subtree: true, characterData: true });
+    }
   },
   refresh() {
     if (!this.root) return;
@@ -25827,8 +25847,25 @@ function boot() {
       else UI.body.hidden = !UI.body.hidden;
     }
   }, true);
-  Ticker.start(() => Controller.tick(), 100);
-  setInterval(() => { Wardrobe.tick(); Reporter.tick(); Live.tick(); UI.update(); }, 500);
+  // One broken update must not stop the other periodic work (or the panel refresh) for good.
+  const safeTick = (name, fn) => {
+    try { fn(); }
+    catch (e) {
+      const at = now();
+      if (at - (safeTick.last[name] || -Infinity) > 5000) {
+        safeTick.last[name] = at;
+        Log.error(name + ' update failed: ' + (e?.message || e));
+      }
+    }
+  };
+  safeTick.last = {};
+  Ticker.start(() => safeTick('Controller', () => Controller.tick()), 100);
+  setInterval(() => {
+    safeTick('Wardrobe', () => Wardrobe.tick());
+    safeTick('Reporter', () => Reporter.tick());
+    safeTick('Live', () => Live.tick());
+    safeTick('Panel', () => UI.update());
+  }, 500);
   // Not on W.SROLean: the hub address and code must not be reachable from page scripts.
   Live.startTimer();
   Live.begin();

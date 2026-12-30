@@ -6,6 +6,9 @@ const I18N = {
   root: null,
   observer: null,
   busy: false,
+  cache: new Map(),
+  pending: [],
+  raf: 0,
   tr: {
     // Navigation and main controls
     'Auto': 'Otomatik', 'Setup': 'Kurulum', 'Map': 'Harita', 'Combat': 'Savaş', 'Party': 'Parti',
@@ -114,6 +117,7 @@ const I18N = {
   ],
   addTranslations(map) {
     Object.assign(this.tr, map || {});
+    this.cache.clear();
   },
   load() {
     try { this.lang = Store.get('uiLang', 'auto') || 'auto'; } catch (_) { this.lang = 'auto'; }
@@ -127,11 +131,13 @@ const I18N = {
   },
   set(lang) {
     this.lang = ['auto', 'tr', 'en'].includes(lang) ? lang : 'auto';
+    this.cache.clear();
     try { Store.set('uiLang', this.lang); } catch (_) {}
   },
   // Translate one string; exact matches first, then the phrase rules for status lines with numbers in them.
   t(text) {
     if (!this.active() || typeof text !== 'string' || !text) return text;
+    if (this.cache.has(text)) return this.cache.get(text);
     const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0], core = text.trim();
     if (!core) return text;
     let out = this.tr[core] ?? core;
@@ -140,7 +146,10 @@ const I18N = {
         if (pattern.test(out)) { out = out.replace(pattern, replacement); break; }
       }
     }
-    return out === core ? text : lead + out + trail;
+    const result = out === core ? text : lead + out + trail;
+    if (this.cache.size > 4000) this.cache.clear();
+    this.cache.set(text, result);
+    return result;
   },
   skip(node) {
     const parent = node.parentElement;
@@ -171,23 +180,32 @@ const I18N = {
     if (this.observer) this.observer.disconnect();
     const Observer = W.MutationObserver || MutationObserver;
     if (!Observer) return;
-    this.observer = new Observer(mutations => {
-      if (this.busy) return;
-      for (const m of mutations) {
-        if (m.type === 'characterData') {
-          const next = this.t(m.target.nodeValue);
-          if (next !== m.target.nodeValue) { this.busy = true; m.target.nodeValue = next; this.busy = false; }
-        } else {
-          for (const added of m.addedNodes) {
-            if (added.nodeType === 3) {
-              const next = this.t(added.nodeValue);
-              if (next !== added.nodeValue) { this.busy = true; added.nodeValue = next; this.busy = false; }
-            } else if (added.nodeType === 1) this.walk(added);
-          }
+    this.pending = [];
+    this.observer = new Observer(mutations => this.schedule(mutations));
+    this.observer.observe(root, { childList: true, subtree: true, characterData: true });
+  },
+  // Batch mutations into one pass per animation frame instead of translating every characterData write.
+  schedule(mutations) {
+    for (const m of mutations) this.pending.push(m);
+    if (this.raf) return;
+    const run = () => { this.raf = 0; const list = this.pending; this.pending = []; this.process(list); };
+    this.raf = (W.requestAnimationFrame ? W.requestAnimationFrame(run) : setTimeout(run, 16));
+  },
+  process(mutations) {
+    if (this.busy) return;
+    for (const m of mutations) {
+      if (m.type === 'characterData') {
+        const next = this.t(m.target.nodeValue);
+        if (next !== m.target.nodeValue) { this.busy = true; m.target.nodeValue = next; this.busy = false; }
+      } else {
+        for (const added of m.addedNodes) {
+          if (added.nodeType === 3) {
+            const next = this.t(added.nodeValue);
+            if (next !== added.nodeValue) { this.busy = true; added.nodeValue = next; this.busy = false; }
+          } else if (added.nodeType === 1) this.walk(added);
         }
       }
-    });
-    this.observer.observe(root, { childList: true, subtree: true, characterData: true });
+    }
   },
   refresh() {
     if (!this.root) return;
