@@ -105,7 +105,7 @@ data class AppSettings(
     /** Shrink to picture-in-picture when leaving the app while the bot is running. */
     val pictureInPicture: Boolean = true,
     /** Lets a paired adb (USB/Wireless debugging) inspect the game page, e.g. to read NIX's log. */
-    val webDebugging: Boolean = true,
+    val webDebugging: Boolean = false,
     val liveNotification: Boolean = true,
     val autoRecover: Boolean = true,
     val controlScale: Float = 1.0f,

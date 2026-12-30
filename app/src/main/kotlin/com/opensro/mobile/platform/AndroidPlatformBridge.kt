@@ -81,7 +81,7 @@ class AndroidSettingsStore(context: Context) : SettingsStore {
             showStatusPill = prefs.getBoolean(KEY_STATUS_PILL, true),
             nativeBotPanel = prefs.getBoolean(KEY_NATIVE_BOT_PANEL, true),
             pictureInPicture = prefs.getBoolean(KEY_PIP, true),
-            webDebugging = prefs.getBoolean(KEY_WEB_DEBUGGING, true),
+            webDebugging = prefs.getBoolean(KEY_WEB_DEBUGGING, false),
             liveNotification = prefs.getBoolean(KEY_LIVE_NOTIFICATION, true),
             autoRecover = prefs.getBoolean(KEY_AUTO_RECOVER, true),
             controlScale = prefs.getFloat(KEY_CONTROL_SCALE, 1.0f).coerceIn(0.8f, 1.5f),
@@ -355,7 +355,11 @@ fun PlatformGameWebView(
                     cacheMode = WebSettings.LOAD_DEFAULT
                     javaScriptCanOpenWindowsAutomatically = false
                     setSupportMultipleWindows(true)
-                    mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    mixedContentMode = if (configuredUrl.startsWith("http://", ignoreCase = true)) {
+                        WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    } else {
+                        WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    }
                     userAgentString = userAgentString.replace("; wv", "")
                 }
 
@@ -493,6 +497,13 @@ fun PlatformGameWebView(
                 webView.keepAliveInBackground = keepAliveInBackground
                 webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, !keepAliveInBackground)
             }
+            // HTTPS pages never load mixed HTTP content; a local HTTP server is the only case allowed.
+            val mixed = if (latestConfiguredUrl.startsWith("http://", ignoreCase = true)) {
+                WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            } else {
+                WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            }
+            if (webView.settings.mixedContentMode != mixed) webView.settings.mixedContentMode = mixed
         },
         onRelease = { webView ->
             (webView.tag as? AndroidGameWebViewActions)?.markDestroyed()
