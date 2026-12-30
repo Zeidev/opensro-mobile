@@ -1,5 +1,6 @@
 // Turkish dictionary for the ZEI panel (kept out of english_only() on purpose).
 I18N.addTranslations({
+  "Recent sessions": "Son Oturumlar", "Session stats": "Oturum İstatistikleri",
   "Waiting for game world.": "Oyun dünyası bekleniyor.", "Enter the game to start": "Başlamak için oyuna gir",
   "Enables resume on entry, retries and stuck recovery. Uses your current combat settings.": "Girişte devam etme, yeniden deneme ve takılma kurtarmayı açar. Mevcut savaş ayarlarını kullanır.",
   "No character": "Karakter yok", "signed-out": "oturum kapalı", "Waiting for game": "Oyun bekleniyor",

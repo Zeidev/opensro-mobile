@@ -1,5 +1,6 @@
 // Page-local hunting session. No persistence, uploads or gameplay commands.
 const Stats = {
+  historySaved: false,
   values: { loot: 0, casts: 0, potions: 0, deaths: 0 },
   session: { ms: 0, xp: 0n, gold: 0n, kills: 0, deaths: 0, potions: 0, items: 0, sox: 0, star: 0, moon: 0, sun: 0 },
   soxList: [],
@@ -24,7 +25,26 @@ const Stats = {
       if (this.character !== name) { this.character = name; this.killed.clear(); this.reset(); }
     });
   },
+  historyKey() { return 'sessionHistory:' + (Settings.profileKey || 'default'); },
+  history() {
+    const rows = Store.get(this.historyKey(), []);
+    return Array.isArray(rows) ? rows : [];
+  },
+  // Keep the last few completed sessions per character so a good spot and the next session can be compared.
+  saveHistory() {
+    const s = this.session;
+    if (!s || s.ms < 60000 || this.historySaved) return;
+    this.historySaved = true;
+    const rows = this.history();
+    rows.unshift({
+      at: Date.now(), char: World.charName || '', ms: Math.round(s.ms),
+      xp: String(s.xp), gold: String(s.gold), kills: s.kills, deaths: s.deaths, items: s.items, sox: s.sox,
+    });
+    Store.set(this.historyKey(), rows.slice(0, 8));
+  },
   reset() {
+    this.saveHistory();
+    this.historySaved = false;
     this.values = { loot: 0, casts: 0, potions: 0, deaths: 0 };
     this.session = { ms: 0, xp: 0n, gold: 0n, kills: 0, deaths: 0, potions: 0, items: 0, sox: 0, star: 0, moon: 0, sun: 0 };
     this.soxList = [];
@@ -164,6 +184,22 @@ const Stats = {
     box.append(UI.button('Reset session', () => this.reset()),
       el('p', 'Local to this page; pauses while hunting is stopped or disconnected. Reset or reload clears totals. Town trips count while hunting stays enabled. Gold includes purchases and repairs. Kills require your or your pet’s fatal result; item counts use confirmed bot pickups; SoX found counts confirmed pickups of Star, Moon and Sun gear, with each seal counted below it. HP, MP, vigor and cure uses require inventory confirmation. XP/hour appears after 30 seconds; partial means a level transition or missing data is unresolved.', 'muted'));
     parent.append(box); this.render();
+    const history = this.history();
+    if (history.length) {
+      const past = UI.group('Recent sessions');
+      const fmt = ms => {
+        const total = Math.round(ms / 1000), m = Math.floor(total / 60);
+        return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm';
+      };
+      for (const row of history) {
+        const when = new Date(row.at).toLocaleString();
+        past.append(el('div', null, 'field',
+          el('span', when),
+          el('span', fmt(row.ms) + ' · ' + row.kills + ' kills · +' + row.gold + ' gold · ' + row.xp + ' XP' + (row.sox ? ' · ' + row.sox + ' SoX' : '')),
+        ));
+      }
+      parent.append(past);
+    }
   },
   render() {
     if (!UI.is('Settings')) return;
@@ -171,3 +207,4 @@ const Stats = {
     for (const [key, value] of Object.entries(data)) if (this.fields[key]) this.fields[key].textContent = value;
   },
 };
+W.addEventListener('pagehide', () => { try { Stats.saveHistory(); } catch (_) {} });
