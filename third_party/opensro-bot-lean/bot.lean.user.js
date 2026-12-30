@@ -21083,6 +21083,8 @@ const I18N = {
     [/^Save /, 'Kaydet '], [/^Keep /, 'Tut '], [/^Gear for /, 'Şunun için ekipman: '], [/^Skins for /, 'Şunun için görünümler: '],
     [/^Point /, 'Nokta '], [/^Custom /, 'Özel '], [/^From level /, 'Şu seviyeden itibaren: '],
     [/^Pick always\b/, 'Her zaman al'], [/^Pick never\b/, 'Asla alma'], [/^Pick all shown\b/, 'Gösterilenlerin tümünü seç'],
+    [/No character/g, 'Karakter yok'], [/signed-out/g, 'oturum kapalı'], [/Hunting spot:/g, 'Av noktası:'],
+    [/\bPotions\b/g, 'İksirler'], [/\bPickups\b/g, 'Toplanan'], [/\bnot saved\b/g, 'kayıtlı değil'],
     [/^Auto hunt stopped/, 'Otomatik avlanma durdu'],
     [/^Auto hunt:/, 'Otomatik avlanma:'],
     [/^Hunting spot:/, 'Av noktası:'],
@@ -21180,6 +21182,10 @@ I18N.load();
 
 // Turkish dictionary for the ZEI panel (kept out of english_only() on purpose).
 I18N.addTranslations({
+  "Waiting for game world.": "Oyun dünyası bekleniyor.", "Enter the game to start": "Başlamak için oyuna gir",
+  "Enables resume on entry, retries and stuck recovery. Uses your current combat settings.": "Girişte devam etme, yeniden deneme ve takılma kurtarmayı açar. Mevcut savaş ayarlarını kullanır.",
+  "No character": "Karakter yok", "signed-out": "oturum kapalı", "Waiting for game": "Oyun bekleniyor",
+  "Potions": "İksirler", "Pickups": "Toplanan", "Hunting spot:": "Av noktası:", "not saved": "kayıtlı değil",
   "Add": "Ekle", "Copy": "Kopyala", "Item": "Eşya", "Lure": "Çekme", "Pair": "Eşleştir", "Seal": "Mühür",
   "Stop": "Durdur", "Town": "Kasaba", "Undo": "Geri Al", "Use ": "Kullan ", "Buy ": "Satın Al ", "Save ": "Kaydet ",
   "Keep ": "Tut ", "Remove ": "Kaldır ", "Gear for ": "Şunun için ekipman: ", "Skins for ": "Şunun için görünümler: ",

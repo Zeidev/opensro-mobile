@@ -1,5 +1,9 @@
 // Turkish dictionary for the ZEI panel (kept out of english_only() on purpose).
 I18N.addTranslations({
+  "Waiting for game world.": "Oyun dünyası bekleniyor.", "Enter the game to start": "Başlamak için oyuna gir",
+  "Enables resume on entry, retries and stuck recovery. Uses your current combat settings.": "Girişte devam etme, yeniden deneme ve takılma kurtarmayı açar. Mevcut savaş ayarlarını kullanır.",
+  "No character": "Karakter yok", "signed-out": "oturum kapalı", "Waiting for game": "Oyun bekleniyor",
+  "Potions": "İksirler", "Pickups": "Toplanan", "Hunting spot:": "Av noktası:", "not saved": "kayıtlı değil",
   "Add": "Ekle", "Copy": "Kopyala", "Item": "Eşya", "Lure": "Çekme", "Pair": "Eşleştir", "Seal": "Mühür",
   "Stop": "Durdur", "Town": "Kasaba", "Undo": "Geri Al", "Use ": "Kullan ", "Buy ": "Satın Al ", "Save ": "Kaydet ",
   "Keep ": "Tut ", "Remove ": "Kaldır ", "Gear for ": "Şunun için ekipman: ", "Skins for ": "Şunun için görünümler: ",

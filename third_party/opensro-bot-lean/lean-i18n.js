@@ -96,6 +96,8 @@ const I18N = {
     [/^Save /, 'Kaydet '], [/^Keep /, 'Tut '], [/^Gear for /, 'Şunun için ekipman: '], [/^Skins for /, 'Şunun için görünümler: '],
     [/^Point /, 'Nokta '], [/^Custom /, 'Özel '], [/^From level /, 'Şu seviyeden itibaren: '],
     [/^Pick always\b/, 'Her zaman al'], [/^Pick never\b/, 'Asla alma'], [/^Pick all shown\b/, 'Gösterilenlerin tümünü seç'],
+    [/No character/g, 'Karakter yok'], [/signed-out/g, 'oturum kapalı'], [/Hunting spot:/g, 'Av noktası:'],
+    [/\bPotions\b/g, 'İksirler'], [/\bPickups\b/g, 'Toplanan'], [/\bnot saved\b/g, 'kayıtlı değil'],
     [/^Auto hunt stopped/, 'Otomatik avlanma durdu'],
     [/^Auto hunt:/, 'Otomatik avlanma:'],
     [/^Hunting spot:/, 'Av noktası:'],
